@@ -1,0 +1,19 @@
+{
+  "id": "p04_comparador",
+  "orden": 4,
+  "titulo": "Comparador de 4 bits",
+  "tema": "combinacional",
+  "dificultad": "facil",
+  "objetivo": "Implementar las tres salidas de un comparador de magnitud (mayor, igual, menor) usando unsigned.",
+  "descripcion": "SW(3:0)=A, SW(7:4)=B. LED(0)=A>B, LED(1)=A=B, LED(2)=A<B.",
+  "bibliografia": ["docs/01_teoria_diseno_digital_morris_mano.md", "docs/03_guia_lenguaje_vhdl.md"],
+  "top": "comparador",
+  "generics": [],
+  "puertos": [
+    { "nombre": "SW", "direccion": "in", "ancho": 16, "pin": "J15..V17", "descripcion": "A=SW(3:0), B=SW(7:4)." },
+    { "nombre": "LED", "direccion": "out", "ancho": 16, "pin": "H17..V11", "descripcion": "LED(0)=A>B, LED(1)=A=B, LED(2)=A<B." }
+  ],
+  "testbenches": [
+    { "archivo": "comparador_tb.vhd", "top": "comparador_tb", "descripcion": "Seis pares de prueba: iguales, mayor y menor.", "generics": [] }
+  ]
+}

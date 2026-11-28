@@ -14,6 +14,75 @@ Se ha estructurado y sintetizado la bibliografía oficial del curso en guías t�
 * 💻 [**Pilar 3 — Guía Maestra de VHDL**](./docs/03_guia_lenguaje_vhdl.md): Concurrencia, procesos secuenciales, contadores, máquinas de estados (Moore/Mealy), metodología ASM y testbenches.
 * 🛠️ [**Pilar 4 — Referencia de Hardware Nexys 4 DDR**](./docs/04_referencia_hardware_nexys4_ddr.md): Manual de pines, periféricos (switches, LEDs, displays 7-seg multiplexados, 100 MHz clock) y plantilla XDC maestra.
 * 🚀 [**Pilar 5 — Tutorial de Flujo de Diseño en Vivado**](./docs/05_tutorial_vivado_flujo_diseno.md): Guía paso a paso para crear proyectos, sintetizar, implementar, generar bitstream y programar la FPGA.
+* 🐧 [**Entorno libre en Linux (openXC7)**](./docs/06_entorno_libre_openxc7_linux.md): Instalar GHDL, Yosys, nextpnr y openFPGALoader con un comando, y trabajar con VHDL en la Nexys 4 DDR sin Vivado ni Windows.
+
+---
+
+## 🛠️ Entorno de trabajo (sin Vivado)
+
+El temario y la bibliografía se explican con Vivado, pero la parte práctica se
+puede hacer **entamente en Linux** con el toolchain abierto openXC7: GHDL para
+simular, Yosys para sintetizar, nextpnr-xilinx para implementar y
+openFPGALoader para grabar la Nexys 4 DDR.
+
+```bash
+bash tools/setup/bootstrap-openxc7.sh   # instalación (una vez)
+make doctor                             # comprobar el entorno y la placa
+make test                               # simular los testbenches
+make ejemplo                            # generar el primer .bit
+```
+
+Detalle completo, resolución de problemas y guía de prácticas en
+[**docs/06_entorno_libre_openxc7_linux.md**](./docs/06_entorno_libre_openxc7_linux.md).
+
+El XDC de la placa (`constraints/nexys4ddr-master.xdc`) está adaptado a
+nextpnr y se puede usar **completo** en todas las prácticas: los puertos que
+tu diseño no declare se ignoran solos.
+
+---
+
+## 🧪 Simulación de prácticas (sin placa)
+
+Cada práctica tiene su testbench con `assert` y se ejecuta con GHDL. No hace
+falta conectar la Nexys para comprobar que el circuito funciona.
+
+```bash
+make doctor                 # herramientas, XDC, chipdb y placa
+make list                   # prácticas y testbenches descubiertos
+make test                   # regresión de TODOS los testbenches
+make test-json              # + informe-simulacion.json
+make sim P=p07_flipflops TB=banco_ff_tb.vhd
+make ejemplo                # bitstream de referencia
+```
+
+| Práctica | Tema | Generics configurables |
+| --- | --- | --- |
+| [`p01_compuertas`](./practicas/p01_compuertas/README.md) | compuertas básicas | — |
+| [`p02_formas_canonicas`](./practicas/p02_formas_canonicas/README.md) | minitérminos y K-map | — |
+| [`p03_sumador`](./practicas/p03_sumador/README.md) | sumador ripple-carry | — |
+| [`p04_comparador`](./practicas/p04_comparador/README.md) | comparador de magnitud | — |
+| [`p05_decodificador`](./practicas/p05_decodificador/README.md) | decodificador 3:8 | — |
+| [`p06_multiplexor`](./practicas/p06_multiplexor/README.md) | MUX 4:1 combinacional | — |
+| [`p07_flipflops`](./practicas/p07_flipflops/README.md) | D, JK y T | `DIVISOR` |
+| [`p08_registros_contadores`](./practicas/p08_registros_contadores/README.md) | shift register + contador mod-N | `DIVISOR`, `MODULO` |
+| [`p09_fsm`](./practicas/p09_fsm/README.md) | detector 1011 Moore vs Mealy | `DIVISOR` |
+| [`ejemplo_contador`](./practicas/ejemplo_contador/README.md) | contador BCD + display | — |
+
+Guía completa para escribir testbenches y leer ondas:
+[**docs/07_simulacion_de_practicas.md**](./docs/07_simulacion_de_practicas.md).
+
+### Simulador visual
+
+```bash
+npm install --prefix web
+make web         # http://localhost:8000
+make web-test    # comprueba la API
+```
+
+La interfaz web lista las prácticas desde sus `practica.json`, permite cambiar
+los generics, lanza la simulación con GHDL en el servidor y muestra las ondas
+y el log de aserciones. También incluye un playground de compuertas que
+calcula tablas de verdad en el navegador, sin toolchain.
 
 ---
 

@@ -1,0 +1,36 @@
+{
+  "id": "p07_flipflops",
+  "orden": 7,
+  "titulo": "Flip-flops D, JK y T",
+  "tema": "secuencial",
+  "dificultad": "media",
+  "objetivo": "Analizar biestables sincronos con reset: entender la tabla del JK y la diferencia entre D y T.",
+  "descripcion": "Tres flip-flops comparten un reloj dividido. SW(0)=D, SW(1)=J, SW(2)=K, SW(3)=T, SW(15)=reset. LED(0..2) muestran Q_D, Q_JK y Q_T.",
+  "bibliografia": [
+    "docs/01_teoria_diseno_digital_morris_mano.md",
+    "docs/03_guia_lenguaje_vhdl.md"
+  ],
+  "top": "banco_ff",
+  "generics": [
+    {
+      "nombre": "DIVISOR",
+      "tipo": "positive",
+      "valor": 50000000,
+      "sim_valor": 2,
+      "descripcion": "Ciclos de reloj entre habilitaciones (50 MHz -> un cambio cada 0,5 s). En simulacion se usa 2."
+    }
+  ],
+  "puertos": [
+    { "nombre": "CLK100MHZ", "direccion": "in", "ancho": 1, "pin": "E3", "descripcion": "Reloj de 100 MHz de la placa." },
+    { "nombre": "SW", "direccion": "in", "ancho": 16, "pin": "J15..V17", "descripcion": "SW(0)=D, SW(1)=J, SW(2)=K, SW(3)=T, SW(15)=reset." },
+    { "nombre": "LED", "direccion": "out", "ancho": 16, "pin": "H17..V11", "descripcion": "LED(0)=Q_D, LED(1)=Q_JK, LED(2)=Q_T." }
+  ],
+  "testbenches": [
+    {
+      "archivo": "banco_ff_tb.vhd",
+      "top": "banco_ff_tb",
+      "descripcion": "Reset, D, las cuatro filas del JK y el T; permite cambiar DIVISOR.",
+      "generics": ["DIVISOR"]
+    }
+  ]
+}

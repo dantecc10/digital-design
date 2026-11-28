@@ -1,0 +1,19 @@
+{
+  "id": "p03_sumador",
+  "orden": 3,
+  "titulo": "Sumador ripple-carry de 4 bits",
+  "tema": "combinacional",
+  "dificultad": "media",
+  "objetivo": "Encadenar cuatro sumadores completos para construir un sumador de 4 bits con acarreo y detección de overflow.",
+  "descripcion": "SW(3:0)=A, SW(7:4)=B, SW(8)=Cin. LED(3:0)=suma, LED(4)=Cout.",
+  "bibliografia": ["docs/01_teoria_diseno_digital_morris_mano.md", "docs/03_guia_lenguaje_vhdl.md"],
+  "top": "sumador",
+  "generics": [],
+  "puertos": [
+    { "nombre": "SW", "direccion": "in", "ancho": 16, "pin": "J15..V17", "descripcion": "A=SW(3:0), B=SW(7:4), Cin=SW(8)." },
+    { "nombre": "LED", "direccion": "out", "ancho": 16, "pin": "H17..V11", "descripcion": "LED(3:0)=suma, LED(4)=acarreo final." }
+  ],
+  "testbenches": [
+    { "archivo": "sumador_tb.vhd", "top": "sumador_tb", "descripcion": "Seis vectores de prueba incluidos overflow y carry-in.", "generics": [] }
+  ]
+}

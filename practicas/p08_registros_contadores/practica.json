@@ -1,0 +1,43 @@
+{
+  "id": "p08_registros_contadores",
+  "orden": 8,
+  "titulo": "Registro de desplazamiento y contador mod-N",
+  "tema": "secuencial",
+  "dificultad": "media",
+  "objetivo": "Diseñar un registro de desplazamiento de 8 bits y un contador modular que comparten reloj y reset.",
+  "descripcion": "SW(0)=bit serial, SW(1)=cargar A5/desplazar, SW(15)=reset. LED(7:0)=registro, LED(11:8)=cuenta mod MODULO.",
+  "bibliografia": [
+    "docs/01_teoria_diseno_digital_morris_mano.md",
+    "docs/03_guia_lenguaje_vhdl.md"
+  ],
+  "top": "registro_contador",
+  "generics": [
+    {
+      "nombre": "DIVISOR",
+      "tipo": "positive",
+      "valor": 50000000,
+      "sim_valor": 2,
+      "descripcion": "Ciclos de reloj entre eventos (50 MHz -> 0,5 s en la placa). En simulacion se usa 2."
+    },
+    {
+      "nombre": "MODULO",
+      "tipo": "positive",
+      "valor": 10,
+      "sim_valor": 4,
+      "descripcion": "El contador cuenta de 0 a MODULO-1. En simulacion se usa 4."
+    }
+  ],
+  "puertos": [
+    { "nombre": "CLK100MHZ", "direccion": "in", "ancho": 1, "pin": "E3", "descripcion": "Reloj de 100 MHz de la placa." },
+    { "nombre": "SW", "direccion": "in", "ancho": 16, "pin": "J15..V17", "descripcion": "SW(0)=serial, SW(1)=carga, SW(15)=reset." },
+    { "nombre": "LED", "direccion": "out", "ancho": 16, "pin": "H17..V11", "descripcion": "LED(7:0)=registro, LED(11:8)=contador, LED(15:12)=0." }
+  ],
+  "testbenches": [
+    {
+      "archivo": "registro_contador_tb.vhd",
+      "top": "registro_contador_tb",
+      "descripcion": "Reset, carga A5, desplazamientos y ciclo completo del contador.",
+      "generics": ["DIVISOR", "MODULO"]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "id": "ejemplo_contador",
+  "orden": 0,
+  "titulo": "Contador decimal multiplexado (referencia)",
+  "tema": "secuencial",
+  "dificultad": "media",
+  "objetivo": "Sincronizar una pulsacion, contar en BCD con acarreo entre digitos y multiplexar el display de 7 segmentos.",
+  "descripcion": "Practica de referencia del repositorio. Reune sincronizador de boton, divisor de reloj, contador decimal y decodificador de 7 segmentos.",
+  "bibliografia": [
+    "docs/01_teoria_diseno_digital_morris_mano.md",
+    "docs/03_guia_lenguaje_vhdl.md",
+    "docs/04_referencia_hardware_nexys4_ddr.md"
+  ],
+  "top": "contador_7seg",
+  "generics": [
+    {
+      "nombre": "DIVISOR",
+      "tipo": "positive",
+      "valor": 100000,
+      "descripcion": "Ciclos de reloj entre refrescos del display (100000 = 1 ms)."
+    },
+    {
+      "nombre": "DIGITOS",
+      "tipo": "positive",
+      "valor": 4,
+      "descripcion": "Numero de digitos decimales mostrados (1 a 4)."
+    }
+  ],
+  "puertos": [
+    { "nombre": "CLK100MHZ", "direccion": "in", "ancho": 1, "pin": "E3", "descripcion": "Reloj de 100 MHz de la placa." },
+    { "nombre": "BTN", "direccion": "in", "ancho": 5, "pin": "N17..P18", "descripcion": "Botones activos a nivel bajo. BTN(0)=reset, BTN(1)=incrementar." },
+    { "nombre": "LED", "direccion": "out", "ancho": 16, "pin": "H17..V11", "descripcion": "Los 4 digitos BCD en binario, 4 LEDs por digito." },
+    { "nombre": "AN", "direccion": "out", "ancho": 4, "pin": "J17..J14", "descripcion": "Anodos del display, activos a nivel bajo." },
+    { "nombre": "CA", "direccion": "out", "ancho": 7, "pin": "T10..L18", "descripcion": "Catodos del display (segmentos a..g), activos a nivel bajo." },
+    { "nombre": "DP", "direccion": "out", "ancho": 1, "pin": "H15", "descripcion": "Punto decimal, activo a nivel bajo." }
+  ],
+  "testbenches": [
+    {
+      "archivo": "contador_7seg_tb.vhd",
+      "top": "contador_7seg_tb",
+      "descripcion": "Reset, pulsacion unica, acarreo 9->0 y multiplexado.",
+      "generics": []
+    },
+    {
+      "archivo": "bcd7seg_tb.vhd",
+      "top": "bcd7seg_tb",
+      "descripcion": "Comprueba los 16 codigos del decodificador de 7 segmentos.",
+      "generics": []
+    }
+  ]
+}

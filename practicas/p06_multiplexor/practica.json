@@ -1,0 +1,27 @@
+{
+  "id": "p06_multiplexor",
+  "orden": 6,
+  "titulo": "Multiplexor 4:1",
+  "tema": "combinacional",
+  "dificultad": "facil",
+  "objetivo": "Seleccionar una entre cuatro entradas de 3 bits usando una asignacion concurrente 'with select'.",
+  "descripcion": "SEL son los switches SW(1:0); los datos son SW(4:2), SW(7:5), SW(10:8) y SW(13:11); la salida se ve en LED(2:0).",
+  "bibliografia": [
+    "docs/01_teoria_diseno_digital_morris_mano.md",
+    "docs/03_guia_lenguaje_vhdl.md"
+  ],
+  "top": "mux4_1",
+  "generics": [],
+  "puertos": [
+    { "nombre": "SW", "direccion": "in", "ancho": 16, "pin": "J15..V17", "descripcion": "SEL=SW(1:0); D0=SW(4:2); D1=SW(7:5); D2=SW(10:8); D3=SW(13:11)." },
+    { "nombre": "LED", "direccion": "out", "ancho": 16, "pin": "H17..V11", "descripcion": "LED(2:0) es la salida elegida; el resto se pone a 0." }
+  ],
+  "testbenches": [
+    {
+      "archivo": "mux4_1_tb.vhd",
+      "top": "mux4_1_tb",
+      "descripcion": "Recorre las cuatro selecciones y comprueba que los datos no elegidos no influyen.",
+      "generics": []
+    }
+  ]
+}

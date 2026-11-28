@@ -1,0 +1,19 @@
+{
+  "id": "p01_compuertas",
+  "orden": 1,
+  "titulo": "Compuertas lógicas básicas",
+  "tema": "combinacional",
+  "dificultad": "facil",
+  "objetivo": "Verificar las tablas de verdad de AND, OR, NOT, XOR, NAND, NOR y XNOR y su implementación concurrente en VHDL.",
+  "descripcion": "SW(0)=A y SW(1)=B. LED(0..6) muestran AND, OR, NOT A, XOR, NAND, NOR y XNOR respectivamente.",
+  "bibliografia": ["docs/01_teoria_diseno_digital_morris_mano.md", "docs/03_guia_lenguaje_vhdl.md"],
+  "top": "compuertas",
+  "generics": [],
+  "puertos": [
+    { "nombre": "SW", "direccion": "in", "ancho": 16, "pin": "J15..V17", "descripcion": "SW(0)=A, SW(1)=B." },
+    { "nombre": "LED", "direccion": "out", "ancho": 16, "pin": "H17..V11", "descripcion": "LED(0..6) = resultado de cada compuerta." }
+  ],
+  "testbenches": [
+    { "archivo": "compuertas_tb.vhd", "top": "compuertas_tb", "descripcion": "Recorre las 4 combinaciones de A y B y comprueba las 7 salidas.", "generics": [] }
+  ]
+}

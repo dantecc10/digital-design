@@ -44,8 +44,10 @@ Los cinco documentos que componen la bibliografía del curso se clasifican en **
   | Archivos: nexys4ddr_rm.pdf  &  vivado.docx                              |
   | Docs: 04_referencia_hardware_nexys4_ddr.md                              |
   |       05_tutorial_vivado_flujo_diseno.md                                |
+  |       06_entorno_libre_openxc7_linux.md   <-- Alternativa a Vivado      |
   | Alcance: Manual de pines Nexys 4 DDR, display 7-seg multiplexado, VGA,  |
-  |          UART, reloj 100MHz, XDC, síntesis y programación con Vivado.   |
+  |          UART, reloj 100MHz, XDC, síntesis y programación con Vivado,   |
+  |          y el flujo libre equivalente (GHDL+Yosys+nextpnr) en Linux.    |
   +-------------------------------------------------------------------------+
 ```
 
@@ -61,7 +63,9 @@ Haga clic en los enlaces para acceder a las guías sintetizadas y de referencia 
 | [**`02_arquitectura_plds_y_fpgas.md`**](./02_arquitectura_plds_y_fpgas.md) | *Dispositivos.pdf* (Sully, 66 diapositivas) | Guía de hardware programable: matrices AND/OR de SPLDs (PROM, PAL, PLA, GAL), arquitectura de la Macrocelda OLMC, tecnologías de celda (Bipolar, EPROM, Flash, SRAM, Antifusible), comparativa CPLD vs FPGA y modelado de memoria en VHDL. |
 | [**`03_guia_lenguaje_vhdl.md`**](./03_guia_lenguaje_vhdl.md) | *intro_VHDL.pdf* (M. Sánchez-Élez, UCM, 76 págs.) | Manual exhaustivo de VHDL: cambio de mentalidad HW vs SW, sentencias concurrentes (`when-else`, `with-select`), procesos secuenciales, contadores, arquitectura canónica de FSMs de 2 procesos, diseño ASM (Datapath + Controlador), testbenches con `assert` y buenas prácticas de síntesis. |
 | [**`04_referencia_hardware_nexys4_ddr.md`**](./04_referencia_hardware_nexys4_ddr.md) | *nexys4ddr_rm.pdf* (Digilent, 29 págs.) | Manual de hardware de la tarjeta Nexys 4 DDR: especificaciones del FPGA Artix-7, tablas completas de pines (switches, LEDs, botones, display de 8 dígitos de 7-segmentos multiplexado, reloj de 100 MHz `E3`, VGA, UART) y archivo `.xdc` maestro listo para copiar. |
-| [**`05_tutorial_vivado_flujo_diseno.md`**](./05_tutorial_vivado_flujo_diseno.md) | *vivado.docx* (74 pasos prácticos) | Guía paso a paso del flujo de trabajo en Xilinx Vivado: creación de proyecto RTL, edición de código VHDL, asignación de restricciones físicas (I/O Ports / XDC), síntesis, implementación, generación de bitstream `.bit` y programación por JTAG con resolución de errores comunes. |
+| [**`05_tutorial_vivado_flujo_diseno.md`**](./05_tutorial_vivado_flujo_diseno.md) | *vivado.docx* | Tutorial paso a paso en Vivado: creación de proyecto, síntesis, implementación, generación de bitstream y programación JTAG de la Nexys 4 DDR. |
+| [**`06_entorno_libre_openxc7_linux.md`**](./06_entorno_libre_openxc7_linux.md) | Complemento de *vivado.docx* | Alternativa libre a Vivado: instalación de openXC7 (GHDL, Yosys, nextpnr-xilinx, openFPGALoader, GTKWave) con un script, flujo de `make`, adaptación del XDC de Digilent a nextpnr, estructura de prácticas y resolución de problemas. |
+| [**`07_simulacion_de_practicas.md`**](./07_simulacion_de_practicas.md) | Complemento de `03` y `06` | Guía del arnés de simulación: comandos `make test`, escritura de testbenches con `tb_utils.vhd`, lectura de ondas VCD, errores típicos y prácticas disponibles. |
 
 ---
 
@@ -81,6 +85,29 @@ Utilice esta tabla para saber exactamente a qué documento acudir según la acti
 | **Buscar el número de pin de switches, LEDs, botones o el oscilador de 100 MHz** | [`04_referencia_hardware_nexys4_ddr.md`](./04_referencia_hardware_nexys4_ddr.md) | Secciones 4 (Reloj), 5 (GPIO) y 8 (Plantilla XDC) |
 | **Controlar el display de 8 dígitos de 7 segmentos de la tarjeta** | [`04_referencia_hardware_nexys4_ddr.md`](./04_referencia_hardware_nexys4_ddr.md) | Sección 6 (Multiplexación temporal y polaridad ánodo/cátodo) |
 | **Crear el proyecto en Vivado, compilar y programar la tarjeta por USB** | [`05_tutorial_vivado_flujo_diseno.md`](./05_tutorial_vivado_flujo_diseno.md) | Secciones 3 (Pasos 1 al 32) y 4 (Resolución de errores) |
+
+---
+
+## 3b. Matriz de Prácticas Implementadas
+
+Las prácticas con simulación funcionando están en [`practicas/`](../practicas/).
+Cada una tiene su `README.md`, su testbench y su `practica.json`.
+
+| Práctica | Tema | Consultar | Prueba en web |
+| --- | --- | --- | --- |
+| [`p01_compuertas`](../practicas/p01_compuertas/README.md) | Compuertas básicas | Pilar 1 y 3 | sí |
+| [`p02_formas_canonicas`](../practicas/p02_formas_canonicas/README.md) | Minitérminos y K-map | Pilar 1 y 3 | sí |
+| [`p03_sumador`](../practicas/p03_sumador/README.md) | Sumador ripple-carry | Pilar 1 y 3 | sí |
+| [`p04_comparador`](../practicas/p04_comparador/README.md) | Comparador de magnitud | Pilar 1 y 3 | sí |
+| [`p05_decodificador`](../practicas/p05_decodificador/README.md) | Decodificador 3:8 | Pilar 1 y 3 | sí |
+| [`p06_multiplexor`](../practicas/p06_multiplexor/README.md) | MUX combinacional | Pilar 1 y 3 | sí |
+| [`p07_flipflops`](../practicas/p07_flipflops/README.md) | Biestables D/JK/T | Pilar 1 y 3 | sí |
+| [`p08_registros_contadores`](../practicas/p08_registros_contadores/README.md) | Registros y contadores | Pilar 1 y 3 | sí |
+| [`p09_fsm`](../practicas/p09_fsm/README.md) | FSM Moore/Mealy | Pilar 1 y 3 | sí |
+| [`ejemplo_contador`](../practicas/ejemplo_contador/README.md) | Contador BCD + display | Pilar 1, 3 y 4 | sí |
+
+Para simularlas todas: `make test`. Guía completa en
+[`07_simulacion_de_practicas.md`](./07_simulacion_de_practicas.md).
 
 ---
 

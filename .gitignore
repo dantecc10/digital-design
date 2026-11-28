@@ -1,0 +1,50 @@
+# --- Flujo de herramientas (openXC7) ---------------------------------------
+build/
+chipdb/
+*.vcd
+*.ghw
+*.fst
+*.bit
+*.fasm
+*.frames
+*.bin.json
+*.xpr
+*.jou
+*.log
+*.str
+.vivado/
+.Xil/
+*.cache/
+*.hw/
+*.runs/
+*.sim/
+*.ip_user_files/
+webtalk*.log
+vivado*.str
+hs_err_pid*.log
+
+# Simulador web (npm / Vite)
+node_modules/
+web/dist/
+informe-simulacion.json
+
+# Toolchain de Nix
+result
+result-*
+
+# Editores y sistema
+.vscode/
+.idea/
+*~
+.~*
+.DS_Store
+*.swp
+.env
+*.class
+*.exe
+*.res
+__pycache__/
+.venv/
+*.pyc
+*.o
+target/

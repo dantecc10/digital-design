@@ -1,0 +1,36 @@
+{
+  "id": "p09_fsm",
+  "orden": 9,
+  "titulo": "Detector de secuencia 1011 (Moore vs Mealy)",
+  "tema": "secuencial",
+  "dificultad": "dificil",
+  "objetivo": "Diseñar una máquina de estados finita en sus dos variantes y comparar cuándo se activa la salida.",
+  "descripcion": "SW(0) recibe bits en serie. detector_moore y detector_mealy buscan 1011 no solapado. LED(0)=detección Moore, LED(1)=detección Mealy, LED(5:2) y LED(9:6) muestran los estados.",
+  "bibliografia": [
+    "docs/01_teoria_diseno_digital_morris_mano.md",
+    "docs/03_guia_lenguaje_vhdl.md"
+  ],
+  "top": "detector_moore",
+  "generics": [
+    {
+      "nombre": "DIVISOR",
+      "tipo": "positive",
+      "valor": 50000000,
+      "sim_valor": 2,
+      "descripcion": "Ciclos de reloj entre bits muestreados (0,5 s en la placa). En simulacion se usa 2."
+    }
+  ],
+  "puertos": [
+    { "nombre": "CLK100MHZ", "direccion": "in", "ancho": 1, "pin": "E3", "descripcion": "Reloj de 100 MHz de la placa." },
+    { "nombre": "SW", "direccion": "in", "ancho": 16, "pin": "J15..V17", "descripcion": "SW(0)=bit serial, SW(15)=reset." },
+    { "nombre": "LED", "direccion": "out", "ancho": 16, "pin": "H17..V11", "descripcion": "LED(0)=Moore, LED(1)=Mealy, LED(5:2)/LED(9:6)=estados, LED(10)=habilitación." }
+  ],
+  "testbenches": [
+    {
+      "archivo": "detector_secuencia_tb.vhd",
+      "top": "detector_secuencia_tb",
+      "descripcion": "Envía 0010111011 y verifica dos detecciones en cada máquina.",
+      "generics": ["DIVISOR"]
+    }
+  ]
+}

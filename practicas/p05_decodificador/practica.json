@@ -1,0 +1,19 @@
+{
+  "id": "p05_decodificador",
+  "orden": 5,
+  "titulo": "Decodificador 3 a 8",
+  "tema": "combinacional",
+  "dificultad": "facil",
+  "objetivo": "Implementar un decodificador one-hot con una asignación concurrente 'with select'.",
+  "descripcion": "SW(2:0) selecciona uno de ocho LEDs: LED(7:0) muestra el código one-hot.",
+  "bibliografia": ["docs/01_teoria_diseno_digital_morris_mano.md", "docs/03_guia_lenguaje_vhdl.md"],
+  "top": "decodificador",
+  "generics": [],
+  "puertos": [
+    { "nombre": "SW", "direccion": "in", "ancho": 16, "pin": "J15..V17", "descripcion": "SW(2:0) es la entrada de 3 bits." },
+    { "nombre": "LED", "direccion": "out", "ancho": 16, "pin": "H17..V11", "descripcion": "LED(7:0) es la salida one-hot." }
+  ],
+  "testbenches": [
+    { "archivo": "decodificador_tb.vhd", "top": "decodificador_tb", "descripcion": "Recorre las 8 entradas y comprueba el LED encendido.", "generics": [] }
+  ]
+}

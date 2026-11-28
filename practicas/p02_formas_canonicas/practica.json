@@ -1,0 +1,19 @@
+{
+  "id": "p02_formas_canonicas",
+  "orden": 2,
+  "titulo": "Formas canónicas y minimización (K-map)",
+  "tema": "combinacional",
+  "dificultad": "media",
+  "objetivo": "Implementar una función como suma de minitérminos y comprobar que la forma minimizada del mapa de Karnaugh es equivalente.",
+  "descripcion": "F(A,B,C) = Σm(1,2,3,7). SW(2:0)=A,B,C; LED(0)=forma canónica, LED(1)=A'C + A'B + BC.",
+  "bibliografia": ["docs/01_teoria_diseno_digital_morris_mano.md", "docs/03_guia_lenguaje_vhdl.md"],
+  "top": "formas_canonicas",
+  "generics": [],
+  "puertos": [
+    { "nombre": "SW", "direccion": "in", "ancho": 16, "pin": "J15..V17", "descripcion": "SW(2)=A, SW(1)=B, SW(0)=C." },
+    { "nombre": "LED", "direccion": "out", "ancho": 16, "pin": "H17..V11", "descripcion": "LED(0)=forma canónica, LED(1)=forma minimizada." }
+  ],
+  "testbenches": [
+    { "archivo": "formas_canonicas_tb.vhd", "top": "formas_canonicas_tb", "descripcion": "Recorre las 8 combinaciones y compara ambas implementaciones.", "generics": [] }
+  ]
+}

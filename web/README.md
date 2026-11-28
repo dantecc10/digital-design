@@ -1,0 +1,85 @@
+# Simulador visual de prácticas
+
+Interfaz web para simular las prácticas de **Diseño Digital** sin abrir un
+terminal. Usa los mismos Makefiles y el mismo GHDL que `make test`, así que lo
+que ves en el navegador es exactamente lo que pasaría en la línea de comandos.
+
+## Arquitectura
+
+```
+web/
+├── backend/
+│   ├── server.py      API + servidor de archivos estáticos (Python, sin deps)
+│   └── test_api.py    pruebas de humo de la API
+├── src/
+│   ├── App.jsx        layout, pestañas y carga de prácticas
+│   ├── api.js         cliente de la API
+│   ├── components/
+│   │   ├── PracticaList.jsx
+│   │   ├── PracticaDetalle.jsx
+│   │   ├── WaveformViewer.jsx
+│   │   └── Playground.jsx
+│   └── styles.css
+├── dist/              frontend compilado (generado por Vite)
+└── Makefile
+```
+
+El backend lee `practicas/*/practica.json` para construir la interfaz y, al
+pulsar *Simular*, ejecuta:
+
+```
+make -C practicas/<id> sim TB=<tb> FORCE_SIM=1 SIM_ARGS="-gNOMBRE=valor"
+```
+
+Después convierte el VCD con `tools/vcd2json.py` y devuelve señales,
+transiciones y el log de GHDL. Solo acepta prácticas, testbenches y genéricos
+declarados en el manifiesto.
+
+## Puesta en marcha
+
+Desde la raíz del repositorio:
+
+```bash
+make web         # desarrollo: backend :8000 + Vite :5173
+```
+
+O solo el frontend compilado, servido por el backend:
+
+```bash
+cd web
+make build
+make serve       # http://localhost:8000
+```
+
+Para comprobar la API sin navegador:
+
+```bash
+make web-test
+```
+
+## Qué se puede hacer
+
+- **Simulador:** elegir práctica y testbench, cambiar genéricos, lanzar la
+  simulación y ver las ondas con zoom, además del log de aserciones.
+- **Diagrama:** se genera automáticamente a partir de los puertos del
+  `practica.json`.
+- **Playground:** construir un circuito combinacional con compuertas
+  AND/OR/XOR/NAND/NOR/NOT, ver el circuito y su tabla de verdad al instante,
+  sin toolchain. El botón *Cargar ejemplo: sumador* monta un sumador de 1 bit.
+
+## API
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/api/health` | versiones de GHDL/Yosys y número de prácticas |
+| GET | `/api/practicas` | lista de manifiestos |
+| GET | `/api/practicas/{id}` | manifiesto + README |
+| POST | `/api/simular` | `{practica, testbench, generics}` → onda + log |
+
+Ejemplo:
+
+```bash
+curl -s http://localhost:8000/api/simular \
+  -H 'Content-Type: application/json' \
+  -d '{"practica":"p07_flipflops","testbench":"banco_ff_tb.vhd","generics":{"DIVISOR":3}}'
+```
