@@ -66,6 +66,7 @@ Haga clic en los enlaces para acceder a las guías sintetizadas y de referencia 
 | [**`05_tutorial_vivado_flujo_diseno.md`**](./05_tutorial_vivado_flujo_diseno.md) | *vivado.docx* | Tutorial paso a paso en Vivado: creación de proyecto, síntesis, implementación, generación de bitstream y programación JTAG de la Nexys 4 DDR. |
 | [**`06_entorno_libre_openxc7_linux.md`**](./06_entorno_libre_openxc7_linux.md) | Complemento de *vivado.docx* | Alternativa libre a Vivado: instalación de openXC7 (GHDL, Yosys, nextpnr-xilinx, openFPGALoader, GTKWave) con un script, flujo de `make`, adaptación del XDC de Digilent a nextpnr, estructura de prácticas y resolución de problemas. |
 | [**`07_simulacion_de_practicas.md`**](./07_simulacion_de_practicas.md) | Complemento de `03` y `06` | Guía del arnés de simulación: comandos `make test`, escritura de testbenches con `tb_utils.vhd`, lectura de ondas VCD, errores típicos y prácticas disponibles. |
+| [**`08_proyecto_decodificador_bcd_7_segmentos.md`**](./08_proyecto_decodificador_bcd_7_segmentos.md) | `project/context1.txt`, `project/context2.txt` y esquemáticos generados | Entrega del proyecto: decodificador BCD → 7 segmentos con 74LS + ESP32. Estado, artefactos, netlist resumida, verificación de los 10 dígitos, regeneración de diagramas y lista de trabajo pendiente para quien continúe. |
 
 ---
 
@@ -85,6 +86,7 @@ Utilice esta tabla para saber exactamente a qué documento acudir según la acti
 | **Buscar el número de pin de switches, LEDs, botones o el oscilador de 100 MHz** | [`04_referencia_hardware_nexys4_ddr.md`](./04_referencia_hardware_nexys4_ddr.md) | Secciones 4 (Reloj), 5 (GPIO) y 8 (Plantilla XDC) |
 | **Controlar el display de 8 dígitos de 7 segmentos de la tarjeta** | [`04_referencia_hardware_nexys4_ddr.md`](./04_referencia_hardware_nexys4_ddr.md) | Sección 6 (Multiplexación temporal y polaridad ánodo/cátodo) |
 | **Crear el proyecto en Vivado, compilar y programar la tarjeta por USB** | [`05_tutorial_vivado_flujo_diseno.md`](./05_tutorial_vivado_flujo_diseno.md) | Secciones 3 (Pasos 1 al 32) y 4 (Resolución de errores) |
+| **Continuar el proyecto del display de 7 segmentos (74LS + ESP32)** | [`08_proyecto_decodificador_bcd_7_segmentos.md`](./08_proyecto_decodificador_bcd_7_segmentos.md) | Secciones 2 y 7 (estado y trabajo pendiente) |
 
 ---
 
