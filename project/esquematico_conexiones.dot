@@ -1,0 +1,145 @@
+// ---------------------------------------------------------------------------
+// Esquematico de conexiones: Decodificador BCD -> 7 segmentos (74LS) + ESP32
+// Fuente de verdad: project/context2.txt (GUIA DE CONEXION COMPLETA)
+//
+// Regenerar:
+//   dot -Tsvg project/esquematico_conexiones.dot -o project/esquematico_conexiones.svg
+//   dot -Tpng -Gdpi=120 project/esquematico_conexiones.dot -o project/esquematico_conexiones.png
+//
+// El detalle pin a pin va dentro de cada bloque; las aristas llevan el nombre
+// de los hilos. Dentro de los labels HTML el signo "->" no es valido, por eso
+// se usa la entidad &#8594; (flecha).
+// ---------------------------------------------------------------------------
+digraph Conexiones {
+
+  graph [rankdir=TB, bgcolor="white", fontname="Helvetica", fontsize=14,
+         labelloc="t",
+         label="Decodificador BCD &#8594; 7 segmentos (74LS) + ESP32 &#8212; esquema de conexiones",
+         nodesep=0.40, ranksep=0.70, splines=spline];
+
+  node  [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled",
+         fillcolor="#eef3fb", color="#33507a", penwidth=1.3];
+  edge  [fontname="Helvetica", fontsize=10, color="#4a4a4a", arrowsize=0.8];
+
+  // ---------------------------- 1. alimentacion ---------------------------
+  FUENTE [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD BORDER="0" COLSPAN="2"><B>Fuente externa 5 V</B></TD></TR>
+      <TR><TD><B>+5 V</B></TD><TD>riel rojo (protoboard 1 y 2)</TD></TR>
+      <TR><TD><B>GND</B></TD><TD>riel azul (protoboard 1 y 2)</TD></TR>
+      <TR><TD BORDER="0" COLSPAN="2"><I>protoboards unidos lateralmente</I></TD></TR>
+      <TR><TD BORDER="0" COLSPAN="2"><B>En los 8 chips (U1 ... U8)</B></TD></TR>
+      <TR><TD><B>p14</B></TD><TD>+5 V (riel rojo)</TD></TR>
+      <TR><TD><B>p7</B></TD><TD>GND (riel azul)</TD></TR>
+      <TR><TD COLSPAN="2">cap. 0.1 uF (104) entre p14 y p7</TD></TR>
+      <TR><TD BORDER="0" COLSPAN="2">GND &#8594; pin GND del ESP32</TD></TR>
+    </TABLE>>];
+
+  // ---------------------------- 2. entradas ------------------------------
+  DIP [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD BORDER="0" COLSPAN="4"><B>DIP SWITCH (4 posiciones)</B></TD></TR>
+      <TR><TD><B>SW1</B></TD><TD><B>SW2</B></TD><TD><B>SW3</B></TD><TD><B>SW4</B></TD></TR>
+      <TR><TD><B>D</B></TD><TD><B>C</B></TD><TD><B>B</B></TD><TD><B>A</B></TD></TR>
+      <TR><TD COLSPAN="4">pines 1,2,3,4 &#8594; +5 V</TD></TR>
+      <TR><TD COLSPAN="4">R pull-down 10 k &#8594; GND en D, C, B, A</TD></TR>
+    </TABLE>>];
+
+  // ---------------------------- 3. etapas --------------------------------
+  ET1 [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD BORDER="0" COLSPAN="3"><B>Etapa 1 &#8212; U1 74LS04 (NOT)</B></TD></TR>
+      <TR><TD>p1 C &#8594; p2</TD><TD>p3 B &#8594; p4</TD><TD>p5 A &#8594; p6</TD></TR>
+      <TR><TD><B>~C</B></TD><TD><B>~B</B></TD><TD><B>~A</B></TD></TR>
+      <TR><TD>p9 &#8594; p8</TD><TD>p11 &#8594; p10</TD><TD BORDER="0"></TD></TR>
+      <TR><TD><B>X1</B> = C XNOR A</TD><TD><B>X2</B> = B XNOR A</TD><TD BORDER="0"></TD></TR>
+    </TABLE>>];
+
+  ET2 [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD BORDER="0" COLSPAN="3"><B>Etapa 2 &#8212; U8 74LS86 (XOR)</B></TD></TR>
+      <TR><TD>p1 C, p2 A &#8594; p3</TD><TD>p4 B, p5 A &#8594; p6</TD><TD>p9 C, p10 B &#8594; p8</TD></TR>
+      <TR><TD>p3 &#8594; U1 p9</TD><TD>p6 &#8594; U1 p11</TD><TD>p8 = <B>X3</B> = C XOR B</TD></TR>
+    </TABLE>>];
+
+  ET3 [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD BORDER="0" COLSPAN="3"><B>Etapa 3 &#8212; U2, U3 74LS08 (AND)</B></TD></TR>
+      <TR><TD>p1 ~C, p2 ~A &#8594; p3</TD><TD>p4 ~C, p5 B &#8594; p6</TD><TD>p9 B, p10 ~A &#8594; p8</TD></TR>
+      <TR><TD>p12 C, p13 ~B &#8594; p11</TD><TD>p1 P4, p2 A &#8594; p3</TD><TD>p4 ~B, p5 ~A &#8594; p6</TD></TR>
+      <TR><TD>p9 C, p10 ~A &#8594; p8</TD><TD BORDER="0" COLSPAN="2"></TD></TR>
+      <TR><TD><B>P1</B>=~C.~A</TD><TD><B>P2</B>=~C.B</TD><TD><B>P3</B>=B.~A</TD></TR>
+      <TR><TD><B>P4</B>=C.~B</TD><TD><B>P5</B>=C.~B.A</TD><TD><B>P6</B>=~B.~A</TD></TR>
+      <TR><TD><B>P7</B>=C.~A</TD><TD BORDER="0" COLSPAN="2"></TD></TR>
+    </TABLE>>];
+
+  ET4 [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD BORDER="0" COLSPAN="4"><B>Etapa 4 &#8212; U4, U5, U6, U7 74LS32 (OR)</B></TD></TR>
+      <TR><TD><B>chip</B></TD><TD><B>entradas</B></TD><TD><B>salida</B></TD><TD><B>net</B></TD></TR>
+      <TR><TD rowspan="2">U4</TD><TD>p1 D, p2 B &#8594; p3 &#8594; p4</TD><TD>p6</TD><TD><B>SEG_A</B></TD></TR>
+      <TR><TD>p5 X1</TD><TD>p8</TD><TD><B>SEG_B</B> (~C, X2)</TD></TR>
+      <TR><TD rowspan="2">U5</TD><TD>p1 t2, p2 A</TD><TD>p3</TD><TD><B>SEG_C</B></TD></TR>
+      <TR><TD>p4 P1, p5 P3</TD><TD>p6</TD><TD><B>SEG_E</B></TD></TR>
+      <TR><TD rowspan="2">U6</TD><TD>p1 t3, p2 t4</TD><TD>p3</TD><TD><B>SEG_D</B></TD></TR>
+      <TR><TD>p4 D, p5 P6 &#8594; p6 &#8594; p12; p9 P4, p10 P7 &#8594; p8 &#8594; p13</TD><TD>p11</TD><TD><B>SEG_F</B></TD></TR>
+      <TR><TD>U7</TD><TD>p1 D, p2 X3 &#8594; p3 &#8594; p4; p5 P3</TD><TD>p6</TD><TD><B>SEG_G</B></TD></TR>
+    </TABLE>>];
+
+  // ---------------------------- 4. salida ---------------------------------
+  DISP [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD BORDER="0" COLSPAN="4"><B>Display 7 segmentos (CATODO COMUN)</B></TD></TR>
+      <TR><TD><B>pin</B></TD><TD><B>seg</B></TD><TD><B>pin</B></TD><TD><B>seg</B></TD></TR>
+      <TR><TD>7</TD><TD>a</TD><TD>1</TD><TD>e</TD></TR>
+      <TR><TD>6</TD><TD>b</TD><TD>9</TD><TD>f</TD></TR>
+      <TR><TD>4</TD><TD>c</TD><TD>10</TD><TD>g</TD></TR>
+      <TR><TD>2</TD><TD>d</TD><TD>5</TD><TD>DP (libre)</TD></TR>
+      <TR><TD>3</TD><TD COLSPAN="3">COMUN &#8594; GND (directo)</TD></TR>
+      <TR><TD BORDER="0" COLSPAN="4">cada segmento con R 330 Ohm en serie</TD></TR>
+    </TABLE>>];
+
+  DIV [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD BORDER="0" COLSPAN="3"><B>Divisores 5 V &#8594; 3.3 V (R 1 k / R 2.2 k)</B></TD></TR>
+      <TR><TD><B>net</B></TD><TD><B>GPIO ESP32</B></TD><TD><B>nota</B></TD></TR>
+      <TR><TD>SEG_A</TD><TD>36 (VP)</TD><TD rowspan="7">nodo entre R 1 k y R 2.2 k<br/>la R 2.2 k baja a GND</TD></TR>
+      <TR><TD>SEG_B</TD><TD>39 (VN)</TD></TR>
+      <TR><TD>SEG_C</TD><TD>34</TD></TR>
+      <TR><TD>SEG_D</TD><TD>35</TD></TR>
+      <TR><TD>SEG_E</TD><TD>32</TD></TR>
+      <TR><TD>SEG_F</TD><TD>33</TD></TR>
+      <TR><TD>SEG_G</TD><TD>25</TD></TR>
+    </TABLE>>];
+
+  ESP [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD BORDER="0" COLSPAN="2"><B>ESP32</B></TD></TR>
+      <TR><TD><B>GPIO</B></TD><TD><B>entra de</B></TD></TR>
+      <TR><TD>36 / 39 / 34</TD><TD>SEG_A / B / C</TD></TR>
+      <TR><TD>35 / 32 / 33 / 25</TD><TD>SEG_D / E / F / G</TD></TR>
+      <TR><TD><B>GND</B></TD><TD>riel azul del protoboard</TD></TR>
+      <TR><TD BORDER="0" COLSPAN="2"><I>opcional: 26=D, 27=C, 14=B, 13=A</I></TD></TR>
+    </TABLE>>];
+
+  WARN [shape=note, style=filled, fillcolor="#fff4d6", color="#b03030",
+        label="NO conectar +5 V a 3V3 ni VIN\ndel ESP32 con el USB a la PC.\nUsar solo GND comun."];
+
+  // ---------------------------- rangos -----------------------------------
+  { rank=same; FUENTE; DIP; }
+  { rank=same; ET1; ET2; }
+  { rank=same; ET3; }
+  { rank=same; ET4; }
+  { rank=same; DISP; DIV; }
+  { rank=same; ESP; WARN; }
+  FUENTE -> DIP [style=invis];
+
+  // ---------------------------- conexiones -------------------------------
+  FUENTE -> DIP [label="+5 V / GND", color="#b03030"];
+
+  DIP -> ET1 [label="C, B, A"];
+  DIP -> ET2 [label="C, B, A"];
+  DIP -> ET3 [label="C, B, A"];
+  DIP -> ET4 [label="D, C, B, A"];
+
+  ET2 -> ET1 [label="X1 (p3), X2 (p6)"];
+  ET1 -> ET3 [label="~C, ~B, ~A"];
+  ET3 -> ET4 [label="P1 ... P7"];
+  ET2 -> ET4 [label="X3"];
+
+  ET4 -> DISP [label="SEG_A ... SEG_G"];
+  ET4 -> DIV  [label="SEG_A ... SEG_G"];
+  DIV  -> ESP [label="nodos a 3.3 V"];
+  WARN -> ESP [style=dotted, color="#b03030", arrowhead=none];
+}

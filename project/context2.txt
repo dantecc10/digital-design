@@ -1,0 +1,149 @@
+GUIA DE CONEXION COMPLETA: DECODIFICADOR BCD A 7 SEGMENTOS (74LS) + ESP32
+=========================================================================
+
+1. ALIMENTACION Y TIERRA COMUN (GND)
+-------------------------------------------------------------------------
+- Une tus dos protoboards lateralmente.
+- Conecta el +5V de la fuente externa al riel superior rojo del Protoboard 1
+  y haz un puente hacia el riel rojo del Protoboard 2.
+- Conecta el GND (negativo) de la fuente externa al riel inferior azul del
+  Protoboard 1 y haz un puente hacia el riel azul del Protoboard 2.
+- TIERRA COMUN (OBLIGATORIO): Conecta un cable desde el riel azul (GND)
+  del protoboard hacia un pin GND del ESP32.
+- ADVERTENCIA: Nunca conectes el +5V de la fuente externa a los pines 3V3
+  ni VIN del ESP32 mientras el ESP32 este conectado por USB a la PC.
+
+
+2. UBICACION Y ENERGIZACION DE LOS INTEGRADOS 74LS
+-------------------------------------------------------------------------
+Coloca los 8 integrados cruzando el canal central con la muesca hacia la
+izquierda (el Pin 1 queda abajo a la izquierda):
+
+  U1 = 74LS04 (Inversor NOT)
+  U2 = 74LS08 (Compuertas AND)
+  U3 = 74LS08 (Compuertas AND)
+  U4 = 74LS32 (Compuertas OR)
+  U5 = 74LS32 (Compuertas OR)
+  U6 = 74LS32 (Compuertas OR)
+  U7 = 74LS32 (Compuertas OR)
+  U8 = 74LS86 (Compuertas XOR)
+
+En TODOS los 8 circuitos integrados realiza estas conexiones:
+  - Pin 14 hacia +5V (riel rojo)
+  - Pin 7  hacia GND (riel azul)
+  - Coloca 1 capacitor ceramico de 0.1 uF (codigo 104) entre Pin 14 y Pin 7
+    de cada chip para filtrar ruido electrico.
+
+
+3. ENTRADAS BCD (DIP SWITCH) Y SENALES NEGADAS (U1 - 74LS04)
+-------------------------------------------------------------------------
+- Inserta el DIP Switch de 4 posiciones cruzando el canal central.
+- Conecta los 4 pines superiores (1, 2, 3, 4) hacia +5V.
+- Asigna los 4 pines inferiores como buses de entrada (izquierda a derecha):
+    Switch 1 = D (peso 8)
+    Switch 2 = C (peso 4)
+    Switch 3 = B (peso 2)
+    Switch 4 = A (peso 1)
+- En cada linea (D, C, B, A), conecta una resistencia pull-down de 10 kOhm
+  hacia GND.
+
+Genera las entradas negadas usando U1 (74LS04):
+  - Entra C  en U1 Pin 1  |  Sale en U1 Pin 2  = ~C
+  - Entra B  en U1 Pin 3  |  Sale en U1 Pin 4  = ~B
+  - Entra A  en U1 Pin 5  |  Sale en U1 Pin 6  = ~A
+
+
+4. COMPUERTAS INTERMEDIAS: XOR (U8) Y AND (U2, U3)
+-------------------------------------------------------------------------
+Bloque A - Compuertas XOR (U8 - 74LS86) y XNOR (U1 - 74LS04):
+  - Entra C en U8 Pin 1, A en U8 Pin 2   | Sale en U8 Pin 3
+    Conecta U8 Pin 3 hacia U1 Pin 9     | Sale en U1 Pin 8  = X1 (C XNOR A)
+  - Entra B en U8 Pin 4, A en U8 Pin 5   | Sale en U8 Pin 6
+    Conecta U8 Pin 6 hacia U1 Pin 11    | Sale en U1 Pin 10 = X2 (B XNOR A)
+  - Entra C en U8 Pin 9, B en U8 Pin 10  | Sale en U8 Pin 8  = X3 (C XOR B)
+
+Bloque B - Multiplicaciones AND en U2 (74LS08):
+  - Entra ~C en U2 Pin 1,  ~A en U2 Pin 2   | Sale en U2 Pin 3  = P1 (~C y ~A)
+  - Entra ~C en U2 Pin 4,   B en U2 Pin 5   | Sale en U2 Pin 6  = P2 (~C y B)
+  - Entra  B en U2 Pin 9,  ~A en U2 Pin 10  | Sale en U2 Pin 8  = P3 (B y ~A)
+  - Entra  C en U2 Pin 12, ~B en U2 Pin 13  | Sale en U2 Pin 11 = P4 (C y ~B)
+
+Bloque C - Multiplicaciones AND en U3 (74LS08):
+  - Entra P4 en U3 Pin 1,   A en U3 Pin 2   | Sale en U3 Pin 3  = P5 (C y ~B y A)
+  - Entra ~B en U3 Pin 4,  ~A en U3 Pin 5   | Sale en U3 Pin 6  = P6 (~B y ~A)
+  - Entra  C en U3 Pin 9,  ~A en U3 Pin 10  | Sale en U3 Pin 8  = P7 (C y ~A)
+
+
+5. SUMAS FINALES EN LOS 74LS32 (U4, U5, U6, U7) - SALIDAS DE SEGMENTOS
+-------------------------------------------------------------------------
+Segmento a:
+  - Entra D en U4 Pin 1, B en U4 Pin 2        | Sale en U4 Pin 3
+  - Entra U4 Pin 3 en U4 Pin 4, X1 en U4 Pin 5 | Sale en U4 Pin 6  = SEG_A
+
+Segmento b:
+  - Entra ~C en U4 Pin 9, X2 en U4 Pin 10     | Sale en U4 Pin 8  = SEG_B
+
+Segmento c:
+  - Entra C en U4 Pin 12, ~B en U4 Pin 13     | Sale en U4 Pin 11
+  - Entra U4 Pin 11 en U5 Pin 1, A en U5 Pin 2 | Sale en U5 Pin 3  = SEG_C
+
+Segmento e (armar antes que d para reutilizar su salida):
+  - Entra P1 en U5 Pin 4, P3 en U5 Pin 5      | Sale en U5 Pin 6  = SEG_E
+
+Segmento d:
+  - Entra D en U5 Pin 9, SEG_E en U5 Pin 10   | Sale en U5 Pin 8
+  - Entra P2 en U5 Pin 12, P5 en U5 Pin 13    | Sale en U5 Pin 11
+  - Entra U5 Pin 8 en U6 Pin 1, U5 Pin 11 en U6 Pin 2 | Sale en U6 Pin 3 = SEG_D
+
+Segmento f:
+  - Entra D en U6 Pin 4, P6 en U6 Pin 5       | Sale en U6 Pin 6
+  - Entra P4 en U6 Pin 9, P7 en U6 Pin 10     | Sale en U6 Pin 8
+  - Entra U6 Pin 6 en U6 Pin 12, U6 Pin 8 en U6 Pin 13 | Sale en U6 Pin 11 = SEG_F
+
+Segmento g:
+  - Entra D en U7 Pin 1, X3 en U7 Pin 2       | Sale en U7 Pin 3
+  - Entra U7 Pin 3 en U7 Pin 4, P3 en U7 Pin 5 | Sale en U7 Pin 6  = SEG_G
+
+
+6. CONEXION DEL DISPLAY DE 7 SEGMENTOS (CATODO COMUN)
+-------------------------------------------------------------------------
+El display tiene 10 pines (5 arriba, 5 abajo). Usa 7 resistencias de 330 Ohm:
+
+  Pin 3 y Pin 8 (Comun)   -- Directo a GND
+  Pin 7  (Segmento a)     -- Resistencia 330 Ohm hacia SEG_A (U4 Pin 6)
+  Pin 6  (Segmento b)     -- Resistencia 330 Ohm hacia SEG_B (U4 Pin 8)
+  Pin 4  (Segmento c)     -- Resistencia 330 Ohm hacia SEG_C (U5 Pin 3)
+  Pin 2  (Segmento d)     -- Resistencia 330 Ohm hacia SEG_D (U6 Pin 3)
+  Pin 1  (Segmento e)     -- Resistencia 330 Ohm hacia SEG_E (U5 Pin 6)
+  Pin 9  (Segmento f)     -- Resistencia 330 Ohm hacia SEG_F (U6 Pin 11)
+  Pin 10 (Segmento g)     -- Resistencia 330 Ohm hacia SEG_G (U7 Pin 6)
+  Pin 5  (Punto DP)       -- Dejar sin conectar
+
+PRUEBA DE CONTROL: Enciende los 5V y mueve el DIP Switch de 0000 a 1001.
+Verifica que aparezcan los numeros del 0 al 9 antes de conectar el ESP32.
+
+
+7. DIVISORES DE VOLTAJE (5V A 3.3V) Y CONEXION AL ESP32
+-------------------------------------------------------------------------
+Para cada salida de segmento, arma un divisor de voltaje en el protoboard:
+
+  [Salida SEG_X] --- [Resistencia 1 kOhm] --- [NODO INTERMEDIO]
+                                                    |
+                                                    +--- [Resistencia 2.2 kOhm] --- [GND]
+                                                    |
+                                                    +--- [Cable hacia GPIO del ESP32]
+
+Tabla de conexion final hacia el ESP32:
+  SEG_A (U4 Pin 6)  -- Divisor A -- GPIO 36 (VP)
+  SEG_B (U4 Pin 8)  -- Divisor B -- GPIO 39 (VN)
+  SEG_C (U5 Pin 3)  -- Divisor C -- GPIO 34
+  SEG_D (U6 Pin 3)  -- Divisor D -- GPIO 35
+  SEG_E (U5 Pin 6)  -- Divisor E -- GPIO 32
+  SEG_F (U6 Pin 11) -- Divisor F -- GPIO 33
+  SEG_G (U7 Pin 6)  -- Divisor G -- GPIO 25
+
+Opcional (para leer tambien el estado de los 4 interruptores en la web):
+  Entrada D -- Divisor (1 kOhm / 2.2 kOhm) -- GPIO 26
+  Entrada C -- Divisor (1 kOhm / 2.2 kOhm) -- GPIO 27
+  Entrada B -- Divisor (1 kOhm / 2.2 kOhm) -- GPIO 14
+  Entrada A -- Divisor (1 kOhm / 2.2 kOhm) -- GPIO 13

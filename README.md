@@ -15,6 +15,7 @@ Se ha estructurado y sintetizado la bibliografía oficial del curso en guías t�
 * 🛠️ [**Pilar 4 — Referencia de Hardware Nexys 4 DDR**](./docs/04_referencia_hardware_nexys4_ddr.md): Manual de pines, periféricos (switches, LEDs, displays 7-seg multiplexados, 100 MHz clock) y plantilla XDC maestra.
 * 🚀 [**Pilar 5 — Tutorial de Flujo de Diseño en Vivado**](./docs/05_tutorial_vivado_flujo_diseno.md): Guía paso a paso para crear proyectos, sintetizar, implementar, generar bitstream y programar la FPGA.
 * 🐧 [**Entorno libre en Linux (openXC7)**](./docs/06_entorno_libre_openxc7_linux.md): Instalar GHDL, Yosys, nextpnr y openFPGALoader con un comando, y trabajar con VHDL en la Nexys 4 DDR sin Vivado ni Windows.
+* 🧩 [**Esquemático del proyecto: decodificador BCD → 7 segmentos (74LS) + ESP32**](./project/esquematico_conexiones.md): Diagrama del circuito, **mapa físico tipo Tinkercad**, netlist pin a pin de los 8 integrados, tabla del display, divisores de voltaje hacia el ESP32 y verificación funcional de los 10 dígitos.
 
 ---
 

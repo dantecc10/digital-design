@@ -14,6 +14,8 @@
 #     make practica    crea el esqueleto de una practica nueva
 #     make web         levanta el simulador visual (http://localhost:8000)
 #     make web-test    comprueba la API del simulador visual
+#     make esquema     regenera el esquematico del proyecto 74LS + ESP32
+#     make esquema-protoboard  regenera el mapa fisico tipo Tinkercad
 #     make clean       limpia los artefactos de compilacion
 # ============================================================================
 
@@ -37,6 +39,8 @@ ayuda:
 	@echo "  make ejemplo     bitstream de practicas/ejemplo_contador"
 	@echo "  make web         simulador visual en http://localhost:8000"
 	@echo "  make web-test    comprobar la API del simulador visual"
+	@echo "  make esquema     regenerar el esquematico del proyecto 74LS + ESP32"
+	@echo "  make esquema-protoboard  regenerar el mapa fisico tipo Tinkercad"
 	@echo "  make practica    crear practicas/$(NUEVA)"
 	@echo "  make clean       borrar los artefactos de compilacion"
 	@echo
@@ -116,6 +120,26 @@ web:
 .PHONY: web-test
 web-test:
 	@$(MAKE) --no-print-directory -C web test
+
+# --- Esquematico del proyecto (decodificador BCD -> 7 segmentos) ------------
+DOT ?= dot
+.PHONY: esquema
+esquema:
+	@command -v $(DOT) >/dev/null 2>&1 || { echo "falta graphviz (dot)"; exit 1; }
+	@$(DOT) -Tsvg project/esquematico_conexiones.dot -o project/esquematico_conexiones.svg
+	@$(DOT) -Tpng -Gdpi=120 project/esquematico_conexiones.dot -o project/esquematico_conexiones.png
+	@python3 project/verificar_decodificador.py
+	@echo "Esquematico regenerado: project/esquematico_conexiones.{svg,png}"
+
+# --- Mapa fisico de protoboard (vista tipo Tinkercad) ----------------------
+INKSCAPE ?= inkscape
+.PHONY: esquema-protoboard
+esquema-protoboard:
+	@python3 project/generar_mapa_protoboard.py
+	@command -v $(INKSCAPE) >/dev/null 2>&1 || { echo "falta inkscape para rasterizar el mapa"; exit 1; }
+	@$(INKSCAPE) project/mapa_protoboard.svg \
+	    --export-filename=project/mapa_protoboard.png --export-width=3160 >/dev/null 2>&1
+	@echo "Mapa fisico regenerado: project/mapa_protoboard.{svg,png}"
 
 # --- Plantilla de practica nueva -------------------------------------------
 NUEVA ?= p01_nombre

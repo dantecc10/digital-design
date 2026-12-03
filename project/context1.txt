@@ -1,0 +1,78 @@
+Para armar el circuito sin errores ni cortos, sigue esta secuencia en orden. Primero asegurarás la alimentación y la tierra común, luego cablearás la lógica combinacional de las compuertas 74LS, probarás el display físicamente y, por último, conectarás las etapas de protección hacia el ESP32.
+ 1. Preparar rieles de 5V y Tierra Común (GND)
+   Obligatorio antes de insertar integrados para evitar daños por polaridad
+   Une tus dos protoboards lateralmente y establece la referencia eléctrica compartida:
+   * Conecta el +5V de tu fuente externa al riel rojo superior del Protoboard 1 y haz un puente hacia el riel rojo del Protoboard 2.
+   * Conecta el GND (negativo) de tu fuente externa al riel azul inferior del Protoboard 1 y haz un puente hacia el riel azul del Protoboard 2.
+   * Tierra común con el ESP32: Lleva un cable directo desde el riel GND del protoboard hasta un pin GND del ESP32.
+   * Precaución: Nunca conectes el +5V de la fuente externa a los pines 3V3 ni VIN del ESP32 mientras este tenga el cable USB conectado a tu computadora.
+ 2. Colocar y energizar los 8 circuitos integrados 74LS
+   Nota: se usan 4 chips 74LS32 (14 compuertas OR en total)
+   Coloca los integrados cruzando el canal central de los protoboards con la muesca hacia la izquierda (el Pin 1 queda abajo a la izquierda):
+   * U1: 74LS04 (NOT)
+   * U2, U3: 74LS08 (2x AND)
+   * U4, U5, U6, U7: 74LS32 (4x OR — usa el chip extra de tu lista de materiales)
+   * U8: 74LS86 (XOR)
+   Para cada uno de los 8 integrados:
+   * Conecta Pin 14 \rightarrow +5V (riel rojo).
+   * Conecta Pin 7 \rightarrow GND (riel azul).
+   * Coloca un capacitor cerámico de 0.1\ \mu\text{F} (104) directamente entre el Pin 14 y el Pin 7 para filtrar ruido eléctrico.
+ 3. Cablear las entradas BCD (D, C, B, A) y sus negaciones
+   * Inserta el DIP Switch de 4 posiciones cruzando el canal central.
+   * Conecta los 4 pines superiores del DIP Switch a +5V.
+   * A los 4 pines inferiores asígnales sus buses de entrada (de izquierda a derecha): D (peso 8), C (peso 4), B (peso 2) y A (peso 1).
+   * En cada una de esas 4 líneas (D, C, B, A), conecta una resistencia pull-down de 10\text{ k}\Omega hacia GND.
+   * Genera las señales negadas usando el inversor U1 (74LS04):
+     * C \rightarrow U1 Pin 1 | U1 Pin 2 = ~C
+     * B \rightarrow U1 Pin 3 | U1 Pin 4 = ~B
+     * A \rightarrow U1 Pin 5 | U1 Pin 6 = ~A
+ 4. Cablear las compuertas intermedias (XOR y AND)
+   Antes de formar los segmentos finales, genera estos términos intermedios reutilizables:
+   Bloque 1 — Compuertas XOR (U8 - 74LS86) y XNOR (U1 - 74LS04):
+   * C \rightarrow U8 Pin 1, A \rightarrow U8 Pin 2 | U8 Pin 3 \rightarrow U1 Pin 9 | U1 Pin 8 = X1 (\overline{C \oplus A})
+   * B \rightarrow U8 Pin 4, A \rightarrow U8 Pin 5 | U8 Pin 6 \rightarrow U1 Pin 11 | U1 Pin 10 = X2 (\overline{B \oplus A})
+   * C \rightarrow U8 Pin 9, B \rightarrow U8 Pin 10 | U8 Pin 8 = X3 (C \oplus B)
+   Bloque 2 — Productos AND (U2 y U3 - 74LS08):
+   * ~C \rightarrow U2 Pin 1, ~A \rightarrow U2 Pin 2 | U2 Pin 3 = P1 (\overline{C}\overline{A})
+   * ~C \rightarrow U2 Pin 4, B \rightarrow U2 Pin 5 | U2 Pin 6 = P2 (\overline{C}B)
+   * B \rightarrow U2 Pin 9, ~A \rightarrow U2 Pin 10 | U2 Pin 8 = P3 (B\overline{A})
+   * C \rightarrow U2 Pin 12, ~B \rightarrow U2 Pin 13 | U2 Pin 11 = P4 (C\overline{B})
+   * P4 \rightarrow U3 Pin 1, A \rightarrow U3 Pin 2 | U3 Pin 3 = P5 (C\overline{B}A)
+   * ~B \rightarrow U3 Pin 4, ~A \rightarrow U3 Pin 5 | U3 Pin 6 = P6 (\overline{B}\overline{A})
+   * C \rightarrow U3 Pin 9, ~A \rightarrow U3 Pin 10 | U3 Pin 8 = P7 (C\overline{A})
+ 5. Sumar los términos en los 74LS32 para obtener los 7 segmentos
+   Conecta las compuertas OR (U4, U5, U6, U7) en este orden exacto para generar las 7 salidas finales (SEG_A a SEG_G):
+   * Segmento a:
+     * D \rightarrow U4 Pin 1, B \rightarrow U4 Pin 2 (salida en U4 Pin 3)
+     * U4 Pin 3 \rightarrow U4 Pin 4, X1 \rightarrow U4 Pin 5 | U4 Pin 6 = SEG_A
+   * Segmento b:
+     * ~C \rightarrow U4 Pin 9, X2 \rightarrow U4 Pin 10 | U4 Pin 8 = SEG_B
+   * Segmento c:
+     * C \rightarrow U4 Pin 12, ~B \rightarrow U4 Pin 13 (salida en U4 Pin 11)
+     * U4 Pin 11 \rightarrow U5 Pin 1, A \rightarrow U5 Pin 2 | U5 Pin 3 = SEG_C
+   * Segmento e (se arma antes que d para reutilizar su salida):
+     * P1 \rightarrow U5 Pin 4, P3 \rightarrow U5 Pin 5 | U5 Pin 6 = SEG_E
+   * Segmento d:
+     * D \rightarrow U5 Pin 9, SEG_E \rightarrow U5 Pin 10 (salida en U5 Pin 8)
+     * P2 \rightarrow U5 Pin 12, P5 \rightarrow U5 Pin 13 (salida en U5 Pin 11)
+     * U5 Pin 8 \rightarrow U6 Pin 1, U5 Pin 11 \rightarrow U6 Pin 2 | U6 Pin 3 = SEG_D
+   * Segmento f:
+     * D \rightarrow U6 Pin 4, P6 \rightarrow U6 Pin 5 (salida en U6 Pin 6)
+     * P4 \rightarrow U6 Pin 9, P7 \rightarrow U6 Pin 10 (salida en U6 Pin 8)
+     * U6 Pin 6 \rightarrow U6 Pin 12, U6 Pin 8 \rightarrow U6 Pin 13 | U6 Pin 11 = SEG_F
+   * Segmento g:
+     * D \rightarrow U7 Pin 1, X3 \rightarrow U7 Pin 2 (salida en U7 Pin 3)
+     * U7 Pin 3 \rightarrow U7 Pin 4, P3 \rightarrow U7 Pin 5 | U7 Pin 6 = SEG_G
+ 6. Conectar y probar el Display de 7 Segmentos (Cátodo Común)
+   Prueba la etapa lógica a 5V antes de conectar el ESP32
+   Un display estándar de 7 segmentos tiene 10 pines (5 arriba, 5 abajo). Conéctalo usando 7 resistencias limitadoras de 330\ \Omega:
+   Punto de control: Enciende tu fuente de 5V y mueve el DIP Switch del 0000 al 1001. Verifica que el display muestre los números del 0 al 9 correctamente antes de pasar al siguiente paso.
+ 7. Conectar los divisores de voltaje y el ESP32
+   Protege las entradas de 3.3V del ESP32 contra los 5V de las compuertas
+   Para cada una de las 7 salidas (SEG_A a SEG_G), arma un divisor de voltaje en una zona libre del protoboard:
+   * Conecta un extremo de una resistencia de 1\text{ k}\Omega al pin de salida de la compuerta (SEG_X).
+   * El otro extremo de esa resistencia de 1\text{ k}\Omega va a un nodo intermedio junto con:
+     * Una resistencia de 2.2\text{ k}\Omega hacia GND.
+     * El cable jumper hacia el pin GPIO del ESP32.
+   Tabla de conexión hacia el ESP32:
+   (Opcional: si también quieres graficar en tu web el estado de los 4 interruptores D, C, B, A, arma 4 divisores de voltaje idénticos con las resistencias restantes y conéctalos a los pines GPIO 26 (D), GPIO 27 (C), GPIO 14 (B) y GPIO 13 (A)).
