@@ -9,9 +9,10 @@ Artefactos generados:
 
 | Archivo | Descripción |
 | --- | --- |
-| [`esquematico_conexiones.svg`](./esquematico_conexiones.svg) | Esquemático vectorial (imprimible, escala sin pérdida) |
+| [`esquematico_conexiones.svg`](./esquematico_conexiones.svg) | Esquemático vectorial por etapas (imprimible, escala sin pérdida) |
 | [`esquematico_conexiones.png`](./esquematico_conexiones.png) | Esquemático rasterizado (vista rápida) |
-| [`esquematico_conexiones.dot`](./esquematico_conexiones.dot) | Fuente Graphviz (regenerable) |
+| [`generar_esquematico.py`](./generar_esquematico.py) | Generador del esquemático lógico por etapas (Python stdlib) |
+| [`esquematico_conexiones.dot`](./esquematico_conexiones.dot) | Fuente Graphviz alternativa |
 | [`mapa_protoboard.svg`](./mapa_protoboard.svg) | **Mapa físico** tipo Tinkercad: dos protoboards con los componentes dibujados y cables por red |
 | [`mapa_protoboard.png`](./mapa_protoboard.png) | Mapa físico rasterizado |
 | [`generar_mapa_protoboard.py`](./generar_mapa_protoboard.py) | Generador del mapa físico (Python; incrusta piezas SVG reales) |
@@ -37,17 +38,22 @@ flowchart TB
     ESP["ESP32<br/>36,39,34,35,32,33,25"]
 
     F --> DIP
-    DIP --> E1
-    DIP --> E2
-    DIP --> E3
-    DIP --> E4
-    E2 --> E1
-    E1 --> E3
-    E2 --> E4
-    E3 --> E4
-    E4 --> DISP
-    E4 --> DIV
-    DIV --> ESP
+    F -. "+5V / GND" .-> E1
+    F -. "+5V / GND" .-> E3
+    F -. "+5V / GND" .-> E4
+    F -. "GND" .-> ESP
+    DIP -->|C, B, A| E1
+    DIP -->|C, B, A| E2
+    DIP -->|C, B, A| E3
+    DIP -->|D, C, B, A| E4
+    E2 -->|C⊕A, B⊕A| E1
+    E1 -->|~C, ~B, ~A| E3
+    E1 -->|~C, ~B, X1, X2| E4
+    E2 -->|X3| E4
+    E3 -->|P1..P7| E4
+    E4 -->|SEG_A..G| DISP
+    E4 -->|SEG_A..G| DIV
+    DIV -->|3.3 V| ESP
 ```
 
 ### Vista física de los componentes (tipo Tinkercad)
@@ -281,19 +287,16 @@ conectado, mueve el DIP de `0000` a `1001` y comprueba que aparecen 0…9.
 ## 8. Regenerar el esquemático
 
 ```bash
-make esquema              # esquematico general (Graphviz) + verificacion
+make esquema              # esquematico general (SVG + PNG) + verificacion
 make esquema-protoboard   # mapa fisico tipo Tinkercad (SVG + PNG)
 ```
 
 O directamente:
 
 ```bash
-dot -Tsvg project/esquematico_conexiones.dot -o project/esquematico_conexiones.svg
-dot -Tpng -Gdpi=120 project/esquematico_conexiones.dot -o project/esquematico_conexiones.png
+python3 project/generar_esquematico.py
+inkscape project/esquematico_conexiones.svg --export-filename=project/esquematico_conexiones.png --export-width=1920
 python3 project/generar_mapa_protoboard.py
-inkscape project/mapa_protoboard.svg --export-filename=project/mapa_protoboard.png --export-width=3160
+inkscape project/mapa_protoboard.svg --export-filename=project/mapa_protoboard.png --export-width=3582
 python3 project/verificar_decodificador.py
 ```
-
-> En los labels HTML de Graphviz el signo `->` no es válido (se interpreta como
-> fin de etiqueta), por eso el `.dot` usa la entidad `&#8594;`.

@@ -122,23 +122,23 @@ web-test:
 	@$(MAKE) --no-print-directory -C web test
 
 # --- Esquematico del proyecto (decodificador BCD -> 7 segmentos) ------------
-DOT ?= dot
+INKSCAPE ?= inkscape
 .PHONY: esquema
 esquema:
-	@command -v $(DOT) >/dev/null 2>&1 || { echo "falta graphviz (dot)"; exit 1; }
-	@$(DOT) -Tsvg project/esquematico_conexiones.dot -o project/esquematico_conexiones.svg
-	@$(DOT) -Tpng -Gdpi=120 project/esquematico_conexiones.dot -o project/esquematico_conexiones.png
+	@python3 project/generar_esquematico.py
+	@command -v $(INKSCAPE) >/dev/null 2>&1 || { echo "falta inkscape para rasterizar el esquematico"; exit 1; }
+	@$(INKSCAPE) project/esquematico_conexiones.svg \
+	    --export-filename=project/esquematico_conexiones.png --export-width=1920 >/dev/null 2>&1
 	@python3 project/verificar_decodificador.py
 	@echo "Esquematico regenerado: project/esquematico_conexiones.{svg,png}"
 
 # --- Mapa fisico de protoboard (vista tipo Tinkercad) ----------------------
-INKSCAPE ?= inkscape
 .PHONY: esquema-protoboard
 esquema-protoboard:
 	@python3 project/generar_mapa_protoboard.py
 	@command -v $(INKSCAPE) >/dev/null 2>&1 || { echo "falta inkscape para rasterizar el mapa"; exit 1; }
 	@$(INKSCAPE) project/mapa_protoboard.svg \
-	    --export-filename=project/mapa_protoboard.png --export-width=3160 >/dev/null 2>&1
+	    --export-filename=project/mapa_protoboard.png --export-width=3582 >/dev/null 2>&1
 	@echo "Mapa fisico regenerado: project/mapa_protoboard.{svg,png}"
 
 # --- Plantilla de practica nueva -------------------------------------------

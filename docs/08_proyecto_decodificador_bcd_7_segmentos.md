@@ -32,7 +32,7 @@ DIP switch (BCD) → inversores/XOR → productos AND → sumas OR
 | --- | --- | --- |
 | Guía de conexión pin a pin del circuito | ✅ validada | [`project/context2.txt`](../project/context2.txt) |
 | Documento de conexiones con netlist completa | ✅ | [`project/esquematico_conexiones.md`](../project/esquematico_conexiones.md) |
-| Esquemático lógico (SVG/PNG + fuente Graphviz) | ✅ | [`project/esquematico_conexiones.svg`](../project/esquematico_conexiones.svg), `.png`, `.dot` |
+| Esquemático lógico por etapas (SVG/PNG + generador Python) | ✅ | [`project/esquematico_conexiones.svg`](../project/esquematico_conexiones.svg), `.png`, [`generar_esquematico.py`](../project/generar_esquematico.py) |
 | Mapa físico tipo Tinkercad con piezas Fritzing reales | ✅ | [`project/mapa_protoboard.svg`](../project/mapa_protoboard.svg), `.png` |
 | Piezas gráficas y atribución de licencia | ✅ | [`project/svgs/README.md`](../project/svgs/README.md) |
 | Verificación funcional de los 10 dígitos | ✅ 0 errores | [`project/verificar_decodificador.py`](../project/verificar_decodificador.py) |
@@ -139,11 +139,12 @@ make esquema             # SVG + PNG del esquemático lógico, y verificación
 make esquema-protoboard  # SVG + PNG del mapa físico
 ```
 
-Herramientas necesarias: **Graphviz** (`dot`) para el esquemático lógico e
-**Inkscape** (`inkscape`) para rasterizar el mapa físico. El generador del mapa
-está en [`project/generar_mapa_protoboard.py`](../project/generar_mapa_protoboard.py)
-y es Python puro (stdlib): incrusta los SVG de [`project/svgs/`](../project/svgs/README.md)
-en base64 con `xlink:href` para que el resultado sea autocontenido.
+Herramientas necesarias: **Python 3** (stdlib, sin dependencias) para generar ambos
+SVG ([`project/generar_esquematico.py`](../project/generar_esquematico.py) y
+[`project/generar_mapa_protoboard.py`](../project/generar_mapa_protoboard.py)) e
+**Inkscape** (`inkscape`) para rasterizar los PNG. El mapa físico incrusta los SVG
+de [`project/svgs/`](../project/svgs/README.md) en base64 con `xlink:href` para
+que el resultado sea autocontenido.
 
 > Las piezas Fritzing son CC BY-SA 3.0; la atribución está en
 > `project/svgs/README.md` y al pie del mapa generado. Si se cambian las piezas,

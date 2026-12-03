@@ -71,8 +71,8 @@ digraph Conexiones {
   ET4 [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5">
       <TR><TD BORDER="0" COLSPAN="4"><B>Etapa 4 &#8212; U4, U5, U6, U7 74LS32 (OR)</B></TD></TR>
       <TR><TD><B>chip</B></TD><TD><B>entradas</B></TD><TD><B>salida</B></TD><TD><B>net</B></TD></TR>
-      <TR><TD rowspan="2">U4</TD><TD>p1 D, p2 B &#8594; p3 &#8594; p4</TD><TD>p6</TD><TD><B>SEG_A</B></TD></TR>
-      <TR><TD>p5 X1</TD><TD>p8</TD><TD><B>SEG_B</B> (~C, X2)</TD></TR>
+      <TR><TD rowspan="2">U4</TD><TD>p1 D, p2 B &#8594; p3 &#8594; p4; p5 X1</TD><TD>p6</TD><TD><B>SEG_A</B></TD></TR>
+      <TR><TD>p9 ~C, p10 X2</TD><TD>p8</TD><TD><B>SEG_B</B></TD></TR>
       <TR><TD rowspan="2">U5</TD><TD>p1 t2, p2 A</TD><TD>p3</TD><TD><B>SEG_C</B></TD></TR>
       <TR><TD>p4 P1, p5 P3</TD><TD>p6</TD><TD><B>SEG_E</B></TD></TR>
       <TR><TD rowspan="2">U6</TD><TD>p1 t3, p2 t4</TD><TD>p3</TD><TD><B>SEG_D</B></TD></TR>
@@ -133,8 +133,9 @@ digraph Conexiones {
   DIP -> ET3 [label="C, B, A"];
   DIP -> ET4 [label="D, C, B, A"];
 
-  ET2 -> ET1 [label="X1 (p3), X2 (p6)"];
+  ET2 -> ET1 [label="C XOR A (p3), B XOR A (p6)"];
   ET1 -> ET3 [label="~C, ~B, ~A"];
+  ET1 -> ET4 [label="~C, ~B, X1, X2"];
   ET3 -> ET4 [label="P1 ... P7"];
   ET2 -> ET4 [label="X3"];
 
