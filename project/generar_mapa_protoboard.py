@@ -387,10 +387,20 @@ def draw_resistor(s: SVG, x: float, y: float, vertical=False, value="330", size=
             s.text(x, y - 9, value, 7.5, "#334155", weight="bold", layer="labels")
 
 
-def draw_capacitor(s: SVG, x: float, y: float, label="104"):
-    s.image(x - 13, y - 18, 26, 36, "capacitor.svg", layer="comps")
-    s.text(x, y + 2, "104", 6.2, "#ffffff", weight="bold", layer="labels")
-    s.text(x, y - 24, label, 6.5, "#334155", weight="bold", layer="labels")
+def draw_capacitor(s: SVG, x: float, y: float, escala: float = 1.0, patas: float = 19.0):
+    """Condensador ceramico 104 (0.1 uF) dibujado como vector propio.
+
+    (x, y) es el centro del cuerpo. Se usa la misma geometria en el mapa y en
+    la ficha de componentes, solo cambia la escala.
+    """
+    w, h = 16.0 * escala, 22.0 * escala
+    s.line(x, y - h / 2 - patas, x, y - h / 2, "#8c8c8c", 2.6 * escala, layer="comps")
+    s.line(x, y + h / 2, x, y + h / 2 + patas, "#8c8c8c", 2.6 * escala, layer="comps")
+    s.rect(x - w / 2, y - h / 2, w, h, fill="#165696", stroke="#0b3a66",
+           sw=1.2 * escala, rx=5.0 * escala, layer="comps")
+    s.rect(x - 2.75 * escala, y - 4.25 * escala, 4.0 * escala, 17.0 * escala,
+           fill="#3b82c4", stroke="none", rx=2.0 * escala, op=0.55, layer="comps")
+    s.text(x, y + 2.0 * escala, "104", 6.4 * escala, "#ffffff", weight="bold", layer="labels")
 
 
 def draw_dip_switch(s: SVG, board_x: float, col: int):
@@ -444,15 +454,15 @@ def draw_chip(s: SVG, board_x: float, col: int, ref: str, part: str, up_nets, lo
 
     # Capacitor 0.1 uF (104) en columna exclusiva col+7 (sin otros cables) unido solidamente a +5V (p14) y GND (p7)
     cap_x = cx(board_x, col + 7)
-    cap_top_y = ROW_TOP[3]   # fila d (patita superior del cap)
-    cap_bot_y = ROW_BOT[1]   # fila g (patita inferior del cap)
-    s.line(cap_x, Y_RAIL_TOP, cap_x, cap_top_y, COLOR["power"], 1.9, layer="wires")
-    s.strip_trace(cap_x, cap_top_y, Y_UPPER, COLOR["power"])
+    cap_top_y = Y_UPPER   # fila e (patita superior del cap)
+    cap_bot_y = Y_LOWER   # fila f (patita inferior del cap)
+    s.line(cap_x, Y_RAIL_TOP, cap_x, ROW_TOP[0], COLOR["power"], 2.2, layer="wires")
+    s.strip_trace(cap_x, ROW_TOP[0], cap_top_y, COLOR["power"])
     s.pin_hole_dot(cap_x, cap_top_y, COLOR["power"])
     s.jdot(cap_x, Y_RAIL_TOP, COLOR["power"], 3.2)
 
-    s.line(cap_x, cap_bot_y, cap_x, Y_RAIL_BOT, COLOR["gnd"], 1.9, layer="wires")
-    s.strip_trace(cap_x, Y_LOWER, cap_bot_y, COLOR["gnd"])
+    s.line(cap_x, ROW_BOT[4], cap_x, Y_RAIL_BOT, COLOR["gnd"], 2.2, layer="wires")
+    s.strip_trace(cap_x, cap_bot_y, ROW_BOT[4], COLOR["gnd"])
     s.pin_hole_dot(cap_x, cap_bot_y, COLOR["gnd"])
     s.jdot(cap_x, Y_RAIL_BOT, COLOR["gnd"], 3.2)
 
@@ -462,7 +472,10 @@ def draw_chip(s: SVG, board_x: float, col: int, ref: str, part: str, up_nets, lo
     s.jdot(cap_x, ROW_BOT[3], COLOR["gnd"], 2.6)
 
     cap_num = ref.replace("U", "C")
-    draw_capacitor(s, cap_x, BY + 180, label=f"{cap_num}")
+    draw_capacitor(s, cap_x, BY + 180)
+    # Referencia C1..C8 en el hueco libre entre el cable de p7 y la pata del
+    # condensador (no se superpone a ningun cable).
+    s.text(cap_x - 11, BY + 240, cap_num, 6.8, "#334155", weight="bold", layer="labels")
 
     # Numeracion y etiquetas de pines (sin cruzar la zona de cables)
     for i, net in enumerate(up_nets):
@@ -1011,7 +1024,7 @@ def draw_ficha(s: SVG, y0: float):
 
     # 5. Capacitor y fuente
     px4 = xs[4] + 95
-    s.image(px4 - 32, cy + 45, 64, 84, "capacitor.svg")
+    draw_capacitor(s, px4, cy + 87, escala=2.4, patas=21.6)
     s.text(px4, cy + 154, "104 = 0.1 µF", 10.5, "#1e293b", weight="bold")
     s.image(xs[4] + cw - 130, cy + 36, 95, 185, "fuente.svg")
     s.text(xs[4] + cw / 2, cy + 244, "1 capacitor entre p14 y p7 en cada chip", 9, "#64748b")
@@ -1123,7 +1136,7 @@ def build() -> SVG:
     draw_ficha(s, 1080)
 
     s.text(W / 2, H - 14,
-           "Iconos de componentes: libreria Fritzing (CC BY-SA 3.0) — Adr-hyng/74LS-Series-Fritzing-Parts y fritzing/fritzing-parts",
+           "Iconos Fritzing (CC BY-SA 3.0): integrados, display, resistencias y fuente — condensador 104, DIP switch y ESP32: SVG propio",
            9.5, "#64748b", layer="labels")
     # Etiquetas de bus SEG_A..G y verificacion
     return s

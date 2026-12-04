@@ -327,3 +327,56 @@ code, pre, .meta, .identificador {
   .estado-toolchain { display: none; }
   .cabecera-detalle { flex-direction: column; }
 }
+
+/* ---------- Proyecto ESP32 / decodificador fisico ---------- */
+.playground, .deco { grid-column: 1 / -1; }
+.deco { max-width: 1280px; width: 100%; margin: 0 auto; padding: 26px 30px 50px; }
+.deco-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 18px; }
+.deco-cab h2 { margin: 0 0 6px; font-size: 25px; }
+.deco-sub { margin: 0; color: var(--texto-suave); font-size: 13px; }
+.switch { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--texto-suave); }
+.switch input { accent-color: var(--acento); }
+
+.deco-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; margin-bottom: 18px; }
+.display-panel { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.display7-caja { fill: #160d11; stroke: #2a1c22; stroke-width: 1.5; }
+.display7-seg { stroke: #38222c; stroke-width: 11; stroke-linecap: round; }
+.display7-seg.activo { stroke: #ff2d55; filter: drop-shadow(0 0 5px rgba(255, 45, 85, .75)); }
+.digito-grande { font-size: 64px; font-weight: 800; line-height: 1; color: var(--acento); font-family: ui-monospace, monospace; }
+
+.datos { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 8px; font-size: 13px; }
+.datos dt { color: var(--texto-suave); }
+.datos dd { margin: 0; font-family: ui-monospace, monospace; }
+
+.dip { display: flex; gap: 10px; }
+.dip-pos { position: relative; width: 60px; padding: 8px 6px 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; background: #0f171f; border: 1px solid var(--borde); border-radius: 8px; color: var(--texto); font: inherit; }
+.dip-palanca { width: 16px; height: 26px; border-radius: 4px; background: #3a4653; border: 1px solid #57647a; transition: background .15s; }
+.dip-pos.on .dip-palanca { background: var(--acento); box-shadow: 0 0 8px rgba(79, 209, 197, .6); }
+.dip-nombre { font-weight: 700; }
+.dip-gpio { font-size: 10px; color: var(--texto-suave); font-family: ui-monospace, monospace; }
+.dip-valor { font-family: ui-monospace, monospace; color: var(--acento); }
+.dip-sim .dip-pos { cursor: pointer; }
+.dip-sim .dip-pos:hover { border-color: var(--acento); }
+
+.seg-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: ui-monospace, monospace; font-size: 11px; padding: 4px 8px; border-radius: 6px; background: #0f171f; border: 1px solid var(--borde); color: var(--texto-suave); }
+.chip.on { color: var(--acento); border-color: var(--acento); background: #17313a; }
+
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.btn { background: var(--panel-2); color: var(--texto); border: 1px solid var(--borde); border-radius: 7px; padding: 8px 13px; font-size: 12px; }
+.btn:hover:not(:disabled) { border-color: var(--acento); color: var(--acento); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.peligro:hover { border-color: var(--fallo); color: var(--fallo); }
+
+.tabla-wrap { overflow-x: auto; }
+.tabla { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tabla th, .tabla td { border-bottom: 1px solid var(--borde); padding: 7px 9px; text-align: left; }
+.tabla th { color: var(--texto-suave); text-transform: uppercase; font-size: 10px; letter-spacing: .6px; }
+.tabla .mono { font-family: ui-monospace, monospace; }
+.tabla tr.fila-mala td { color: var(--fallo); }
+.aviso.info { background: #17313a; border: 1px solid #2b6cb0; color: #bfe3ff; }
+
+@media (max-width: 900px) {
+  .deco-grid { grid-template-columns: 1fr; }
+  .deco { padding: 16px; }
+}

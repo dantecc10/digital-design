@@ -86,6 +86,22 @@ los generics, lanza la simulación con GHDL en el servidor y muestra las ondas
 y el log de aserciones. También incluye un playground de compuertas que
 calcula tablas de verdad en el navegador, sin toolchain.
 
+### Proyecto: monitorización con ESP32
+
+El proyecto de decodificador BCD → 7 segmentos se puede monitorizar por WiFi:
+la ESP32 lee los 7 segmentos y el DIP del circuito, los envía al backend y el
+front los muestra en tiempo real.
+
+```bash
+# 1. firmware: project/esp32/secrets.h.example -> secrets.h, y subir el .ino
+# 2. backend escuchando en la red local:
+ESP_TOKEN=cambia-esto python3 web/backend/server.py --host 0.0.0.0 --port 8000
+# 3. front: pestaña "Proyecto ESP32" en http://localhost:8000
+```
+
+Detalles: [`project/esp32/README.md`](./project/esp32/README.md) y
+[`docs/08_proyecto_decodificador_bcd_7_segmentos.md`](./docs/08_proyecto_decodificador_bcd_7_segmentos.md).
+
 ---
 
 ## Temario

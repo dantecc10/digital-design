@@ -18,11 +18,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import re
 import subprocess
 import sys
+import threading
+import time
+from collections import deque
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
@@ -33,6 +39,179 @@ DIST_DIR = REPO_ROOT / "web" / "dist"
 
 MAX_GENERICO = 10_000_000
 TIMEOUT_SIM = 180
+
+# ---------------------------------------------------------------------------
+# Lecturas de la ESP32 (proyecto decodificador BCD -> 7 segmentos)
+# ---------------------------------------------------------------------------
+# Segmentos encendidos (A..G, 1 = encendido) -> digito. Catodo comun.
+DIGITOS: dict[tuple[int, ...], int] = {
+    (1, 1, 1, 1, 1, 1, 0): 0,
+    (0, 1, 1, 0, 0, 0, 0): 1,
+    (1, 1, 0, 1, 1, 0, 1): 2,
+    (1, 1, 1, 1, 0, 0, 1): 3,
+    (0, 1, 1, 0, 0, 1, 1): 4,
+    (1, 0, 1, 1, 0, 1, 1): 5,
+    (1, 0, 1, 1, 1, 1, 1): 6,
+    (1, 1, 1, 0, 0, 0, 0): 7,
+    (1, 1, 1, 1, 1, 1, 1): 8,
+    (1, 1, 1, 1, 0, 1, 1): 9,
+}
+SEGMENTOS = ("A", "B", "C", "D", "E", "F", "G")
+DIP_ORDEN = ("D", "C", "B", "A")
+
+
+# ---------------------------------------------------------------------------
+# Almacen de lecturas (memoria + JSONL)
+# ---------------------------------------------------------------------------
+class AlmacenLecturas:
+    """Ultima lectura + historial en memoria, con volcado opcional a JSONL."""
+
+    def __init__(self, ruta: Path | None, max_historial: int = 500):
+        self.ruta = ruta
+        self.max = max_historial
+        self.historial: deque[dict] = deque(maxlen=max_historial)
+        self.total = 0
+        self.ultima: dict | None = None
+        self._lock = threading.Lock()
+        self._cargar()
+
+    def _cargar(self) -> None:
+        if self.ruta is None or not self.ruta.is_file():
+            return
+        try:
+            lineas = self.ruta.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            return
+        for linea in lineas[-self.max:]:
+            try:
+                self.historial.append(json.loads(linea))
+            except json.JSONDecodeError:
+                continue
+        self.total = len(self.historial)
+
+    def registrar(self, lectura: dict) -> dict:
+        with self._lock:
+            self.total += 1
+            lectura = dict(lectura)
+            lectura["indice"] = self.total
+            self.ultima = lectura
+            self.historial.append(lectura)
+            self._persistir(lectura)
+            return lectura
+
+    def _persistir(self, lectura: dict) -> None:
+        if self.ruta is None:
+            return
+        try:
+            self.ruta.parent.mkdir(parents=True, exist_ok=True)
+            with self.ruta.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(lectura, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+
+    def limpiar(self) -> None:
+        with self._lock:
+            self.historial.clear()
+            self.ultima = None
+            self.total = 0
+            if self.ruta is not None and self.ruta.is_file():
+                try:
+                    self.ruta.unlink()
+                except OSError:
+                    pass
+
+    def estado(self) -> dict:
+        with self._lock:
+            return {
+                "total": self.total,
+                "ultima": self.ultima,
+                "historial": list(self.historial)[-50:],
+            }
+
+    def historico(self, n: int) -> list[dict]:
+        with self._lock:
+            return list(self.historial)[-n:][::-1]
+
+
+RUTA_DATOS = Path(os.environ["ESP_DATOS"]) if os.environ.get("ESP_DATOS") else REPO_ROOT / "project" / "esp32" / "datos.jsonl"
+ALMACEN = AlmacenLecturas(RUTA_DATOS)
+ESP_TOKEN = os.environ.get("ESP_TOKEN", "")
+
+
+def _ahora() -> str:
+    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
+
+def _binarios(valor, claves) -> dict | None:
+    if not isinstance(valor, dict):
+        return None
+    out = {}
+    for c in claves:
+        v = valor.get(c)
+        if isinstance(v, bool):
+            out[c] = int(v)
+        elif isinstance(v, int) and v in (0, 1):
+            out[c] = v
+        else:
+            return None
+    return out
+
+
+def validar_lectura(cuerpo) -> tuple[dict | None, str | None]:
+    """Valida y normaliza una lectura de la ESP32."""
+    if not isinstance(cuerpo, dict):
+        return None, "El cuerpo debe ser un objeto JSON"
+
+    seg = _binarios(cuerpo.get("segmentos"), SEGMENTOS)
+    if seg is None:
+        return None, "'segmentos' debe traer A..G con 0/1"
+
+    dip = {c: 0 for c in DIP_ORDEN}
+    if cuerpo.get("dip") is not None:
+        dip_in = _binarios(cuerpo["dip"], DIP_ORDEN)
+        if dip_in is None:
+            return None, "'dip' debe traer D,C,B,A con 0/1"
+        dip = dip_in
+
+    digito = DIGITOS.get(tuple(seg[s] for s in SEGMENTOS))
+
+    dispositivo = cuerpo.get("dispositivo", "esp32")
+    if not isinstance(dispositivo, str) or not dispositivo.strip():
+        dispositivo = "esp32"
+    dispositivo = dispositivo.strip()[:60]
+
+    rssi = cuerpo.get("rssi")
+    if isinstance(rssi, bool) or not isinstance(rssi, (int, float)):
+        rssi = None
+    else:
+        rssi = int(rssi)
+
+    ts = cuerpo.get("timestamp") or _ahora()
+    if not isinstance(ts, str) or not ts.strip():
+        ts = _ahora()
+
+    lectura = {
+        "timestamp": ts.strip()[:40],
+        "dispositivo": dispositivo,
+        "segmentos": seg,
+        "dip": dip,
+        "digito": digito,
+        "valido": digito is not None,
+        "rssi": rssi,
+    }
+
+    if cuerpo.get("digito") is not None:
+        try:
+            d_esp = int(cuerpo["digito"])
+        except (TypeError, ValueError):
+            return None, "'digito' debe ser un entero"
+        if not -1 <= d_esp <= 9:
+            return None, "'digito' fuera de rango (-1..9; -1 = patron no valido)"
+        if d_esp != digito:
+            lectura["digito_esp"] = d_esp
+            lectura["valido"] = False
+
+    return lectura, None
 
 
 # ---------------------------------------------------------------------------
@@ -209,6 +388,29 @@ class Manejador(BaseHTTPRequestHandler):
             manifiesto["readme"] = readme.read_text(encoding="utf-8") if readme.is_file() else ""
             self._json(manifiesto)
             return
+        if ruta == "/api/esp/estado":
+            self._json(ALMACEN.estado())
+            return
+        if ruta == "/api/esp/historico":
+            try:
+                n = int(parse_qs(urlparse(self.path).query).get("n", ["50"])[0])
+            except (TypeError, ValueError):
+                n = 50
+            n = max(1, min(n, ALMACEN.max))
+            self._json({"total": ALMACEN.total, "historial": ALMACEN.historico(n)})
+            return
+        if ruta == "/api/esp/config":
+            self._json({
+                "segmentos": list(SEGMENTOS),
+                "dip": list(DIP_ORDEN),
+                "digitos": [
+                    {"digito": d, "segmentos": dict(zip(SEGMENTOS, patron))}
+                    for patron, d in DIGITOS.items()
+                ],
+                "token_requerido": bool(ESP_TOKEN),
+                "max_historial": ALMACEN.max,
+            })
+            return
         if ruta.startswith("/api/"):
             self._json({"error": "Ruta de API desconocida"}, 404)
             return
@@ -226,30 +428,72 @@ class Manejador(BaseHTTPRequestHandler):
         else:
             self.send_error(404, "Frontend no compilado; ejecuta npm run build")
 
-    def do_POST(self) -> None:  # noqa: N802
-        ruta = urlparse(self.path).path
-        if ruta != "/api/simular":
-            self._json({"error": "Ruta de API desconocida"}, 404)
-            return
+    def _cuerpo_json(self) -> tuple[object, str | None]:
         try:
             longitud = int(self.headers.get("Content-Length", 0))
             cuerpo = json.loads(self.rfile.read(longitud) or b"{}")
         except (ValueError, json.JSONDecodeError):
-            self._json({"error": "JSON invalido"}, 400)
+            return None, "JSON invalido"
+        return cuerpo, None
+
+    def do_POST(self) -> None:  # noqa: N802
+        ruta = urlparse(self.path).path
+
+        if ruta == "/api/esp/lectura":
+            if ESP_TOKEN and self.headers.get("X-ESP-Token", "") != ESP_TOKEN:
+                self._json({"error": "Token invalido"}, 401)
+                return
+            cuerpo, error = self._cuerpo_json()
+            if error:
+                self._json({"error": error}, 400)
+                return
+            lectura, error = validar_lectura(cuerpo)
+            if error:
+                self._json({"error": error}, 400)
+                return
+            guardada = ALMACEN.registrar(lectura)
+            print(f"[esp] lectura #{guardada['indice']}: digito={guardada['digito']} "
+                  f"segmentos={guardada['segmentos']} rssi={guardada['rssi']}")
+            self._json({"ok": True, **guardada})
+            return
+
+        if ruta == "/api/esp/limpiar":
+            ALMACEN.limpiar()
+            self._json({"ok": True, "total": 0})
+            return
+
+        if ruta != "/api/simular":
+            self._json({"error": "Ruta de API desconocida"}, 404)
+            return
+
+        cuerpo, error = self._cuerpo_json()
+        if error:
+            self._json({"error": error}, 400)
             return
         datos, estado = ejecutar_simulacion(cuerpo if isinstance(cuerpo, dict) else {})
         self._json(datos, estado)
 
 
 def main() -> None:
+    global ALMACEN
     ap = argparse.ArgumentParser(description="Servidor del simulador de practicas")
     ap.add_argument("--port", type=int, default=8000)
-    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="0.0.0.0 para que la ESP32 (otro equipo de la red) pueda enviar lecturas")
+    ap.add_argument("--datos", default=str(RUTA_DATOS),
+                    help="archivo JSONL donde se guardan las lecturas de la ESP32")
     args = ap.parse_args()
+
+    if args.datos != str(RUTA_DATOS):
+        ALMACEN = AlmacenLecturas(Path(args.datos))
+
     servidor = ThreadingHTTPServer((args.host, args.port), Manejador)
     print(f"Simulador de practicas en http://{args.host}:{args.port}")
     print(f"Repositorio: {REPO_ROOT}")
     print(f"Frontend:    {DIST_DIR}")
+    print(f"Lecturas ESP32: {ALMACEN.ruta} (token {'configurado' if ESP_TOKEN else 'sin configurar'})")
+    if args.host in ("0.0.0.0", "::"):
+        print("ATENCION: escuchando en toda la red. Define ESP_TOKEN para proteger /api/esp/lectura.")
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:

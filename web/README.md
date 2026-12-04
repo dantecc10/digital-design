@@ -66,6 +66,9 @@ make web-test
 - **Playground:** construir un circuito combinacional con compuertas
   AND/OR/XOR/NAND/NOR/NOT, ver el circuito y su tabla de verdad al instante,
   sin toolchain. El botón *Cargar ejemplo: sumador* monta un sumador de 1 bit.
+- **Proyecto ESP32:** ver lo que la ESP32 lee del circuito físico (display de
+  7 segmentos, dígito, DIP switch, RSSI) y el historial de lecturas. Incluye un
+  simulador de DIP para probar el backend sin montar el circuito.
 
 ## API
 
@@ -75,6 +78,15 @@ make web-test
 | GET | `/api/practicas` | lista de manifiestos |
 | GET | `/api/practicas/{id}` | manifiesto + README |
 | POST | `/api/simular` | `{practica, testbench, generics}` → onda + log |
+| GET | `/api/esp/config` | tabla de verdad y configuración del decodificador |
+| GET | `/api/esp/estado` | última lectura + historial en memoria |
+| GET | `/api/esp/historico?n=50` | últimas `n` lecturas (las más recientes primero) |
+| POST | `/api/esp/lectura` | lectura de la ESP32 (`X-ESP-Token` si `ESP_TOKEN` está definido) |
+| POST | `/api/esp/limpiar` | vacía el historial |
+
+Las lecturas de la ESP32 se guardan en `project/esp32/datos.jsonl` (o en la
+ruta indicada con `--datos` / `ESP_DATOS`). Para que la ESP32 pueda llegar al
+backend desde la red local, arráncalo con `--host 0.0.0.0`.
 
 Ejemplo:
 

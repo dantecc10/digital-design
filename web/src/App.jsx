@@ -3,6 +3,7 @@ import { obtenerPracticas, obtenerSalud } from './api.js';
 import PracticaList from './components/PracticaList.jsx';
 import PracticaDetalle from './components/PracticaDetalle.jsx';
 import Playground from './components/Playground.jsx';
+import DecodificadorFisico from './components/DecodificadorFisico.jsx';
 
 export default function App() {
   const [practicas, setPracticas] = useState([]);
@@ -47,6 +48,10 @@ export default function App() {
             className={pestaña === 'playground' ? 'activa' : ''}
             onClick={() => setPestaña('playground')}
           >Playground de compuertas</button>
+          <button
+            className={pestaña === 'decodificador' ? 'activa' : ''}
+            onClick={() => setPestaña('decodificador')}
+          >Proyecto ESP32</button>
         </nav>
         <div className={`estado-toolchain ${salud ? 'bien' : ''}`} title={salud?.repositorio || ''}>
           <span className="punto" />
@@ -59,6 +64,8 @@ export default function App() {
       <main className="cuerpo">
         {pestaña === 'playground' ? (
           <Playground />
+        ) : pestaña === 'decodificador' ? (
+          <DecodificadorFisico />
         ) : cargando ? (
           <div className="cargando">Cargando prácticas…</div>
         ) : (

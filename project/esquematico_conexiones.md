@@ -15,9 +15,11 @@ Artefactos generados:
 | [`esquematico_conexiones.dot`](./esquematico_conexiones.dot) | Fuente Graphviz alternativa |
 | [`mapa_protoboard.svg`](./mapa_protoboard.svg) | **Mapa físico** tipo Tinkercad: dos protoboards con los componentes dibujados y cables por red |
 | [`mapa_protoboard.png`](./mapa_protoboard.png) | Mapa físico rasterizado |
+| [`mapa_protoboard_original.svg`](./mapa_protoboard_original.svg) / `.png` | Copia tal cual del mapa original de la compañera (sin correcciones) |
 | [`generar_mapa_protoboard.py`](./generar_mapa_protoboard.py) | Generador del mapa físico (Python; incrusta piezas SVG reales) |
 | [`svgs/`](./svgs/README.md) | Piezas Fritzing usadas como iconos (CC BY-SA 3.0, con atribución) |
 | [`verificar_decodificador.py`](./verificar_decodificador.py) | Simulador del cableado (tabla de verdad) |
+| [`esp32/`](./esp32/README.md) | Firmware Arduino de la ESP32 + configuración de ejemplo |
 
 ---
 
@@ -63,10 +65,11 @@ flowchart TB
 El mapa muestra los **dos protoboards unidos**, los 8 DIP con su muesca y pines
 numerados, el DIP switch con sus resistencias de 10 kΩ, el display con las 7
 resistencias de 330 Ω, los divisores 1 kΩ/2.2 kΩ y el ESP32 con sus GPIOs.
-Los integrados, el display, las resistencias, el capacitor y la fuente usan
-**piezas reales de la librería Fritzing** (vista *breadboard*), incrustadas en
-el SVG; el DIP switch de 4 posiciones y la placa ESP32 se dibujan con SVG propio.
-Origen y licencia de las piezas: [`svgs/README.md`](./svgs/README.md).
+Los integrados, el display, las resistencias y la fuente usan **piezas reales
+de la librería Fritzing** (vista *breadboard*), incrustadas en el SVG; el
+condensador 104, el DIP switch de 4 posiciones y la placa ESP32 se dibujan con
+SVG propio (vectorial, nítido a cualquier zoom). Origen y licencia de las piezas:
+[`svgs/README.md`](./svgs/README.md).
 Los cables están coloreados por red y cada pin lleva su etiqueta (`~C`, `P4`,
 `SEG_E`, …), con la misma paleta que el esquemático general. En la parte inferior
 hay una **ficha de componentes ampliados** (DIP con muesca y numeración, DIP

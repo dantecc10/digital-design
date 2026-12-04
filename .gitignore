@@ -28,6 +28,10 @@ node_modules/
 web/dist/
 informe-simulacion.json
 
+# Proyecto ESP32 (credenciales y lecturas guardadas)
+project/esp32/secrets.h
+project/esp32/datos.jsonl
+
 # Toolchain de Nix
 result
 result-*

@@ -6,8 +6,10 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -46,9 +48,12 @@ def comprobar(nombre: str, condicion: bool) -> None:
 
 
 def main() -> int:
+    temporal = tempfile.NamedTemporaryFile(prefix="esp-datos-", suffix=".jsonl", delete=False)
+    temporal.close()
+    entorno = dict(os.environ, ESP_DATOS=temporal.name, ESP_TOKEN="")
     servidor = subprocess.Popen(
         [sys.executable, str(WEB / "backend" / "server.py"), "--port", str(PUERTO)],
-        cwd=str(WEB), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        cwd=str(WEB), env=entorno, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     try:
         if not esperar_servidor():
@@ -94,6 +99,42 @@ def main() -> int:
         except urllib.error.HTTPError as exc:
             comprobar("rechaza genérico inventado", exc.code == 400)
 
+        # --- Proyecto ESP32: lecturas del decodificador ---
+        config = pedir("/api/esp/config")
+        comprobar("config ESP32 expone 10 digitos", len(config["digitos"]) == 10)
+
+        cero = pedir("/api/esp/lectura", {
+            "dispositivo": "test",
+            "segmentos": {"A": 1, "B": 1, "C": 1, "D": 1, "E": 1, "F": 1, "G": 0},
+            "dip": {"D": 0, "C": 0, "B": 0, "A": 0},
+        })
+        comprobar("lectura de digito 0 valida", cero["ok"] and cero["digito"] == 0 and cero["valido"])
+
+        cinco = pedir("/api/esp/lectura", {
+            "segmentos": {"A": 1, "B": 0, "C": 1, "D": 1, "E": 0, "F": 1, "G": 1},
+            "dip": {"D": 0, "C": 1, "B": 0, "A": 1},
+        })
+        comprobar("lectura de digito 5 valida", cinco["digito"] == 5)
+        comprobar("DIP se guarda", cinco["dip"] == {"D": 0, "C": 1, "B": 0, "A": 1})
+
+        try:
+            pedir("/api/esp/lectura", {"segmentos": {"A": 1, "B": 0}})
+            comprobar("rechaza segmentos incompletos", False)
+        except urllib.error.HTTPError as exc:
+            comprobar("rechaza segmentos incompletos", exc.code == 400)
+
+        hist = pedir("/api/esp/historico?n=10")
+        comprobar("historial acumula lecturas", hist["total"] == 2 and len(hist["historial"]) == 2)
+
+        limpio = pedir("/api/esp/limpiar", {})
+        comprobar("limpiar historial", limpio["total"] == 0)
+
+        raro = pedir("/api/esp/lectura", {
+            "segmentos": {"A": 1, "B": 0, "C": 0, "D": 0, "E": 0, "F": 0, "G": 0},
+            "digito": -1,
+        })
+        comprobar("patron no valido se guarda", raro["valido"] is False and raro["digito"] is None)
+
         print("\nTodas las pruebas de la API pasan")
         return 0
     finally:
@@ -102,6 +143,10 @@ def main() -> int:
             servidor.wait(timeout=5)
         except subprocess.TimeoutExpired:
             servidor.kill()
+        try:
+            os.unlink(temporal.name)
+        except OSError:
+            pass
 
 
 if __name__ == "__main__":

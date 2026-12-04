@@ -1,6 +1,6 @@
 # 08 — Proyecto: decodificador BCD a 7 segmentos (74LS) + ESP32
 
-**Estado:** documentación y esquemáticos terminados; montaje físico y firmware pendientes.
+**Estado:** documentación, esquemáticos, firmware de la ESP32, API y front listos; pendiente el montaje físico y la subida del firmware a la placa.
 **Fecha de entrega:** 2026-12-03.
 **Audiencia:** compañero/a que continuará el proyecto.
 **Fuentes originales:** [`project/context1.txt`](../project/context1.txt) (secuencia de cableado) y
@@ -33,12 +33,15 @@ DIP switch (BCD) → inversores/XOR → productos AND → sumas OR
 | Guía de conexión pin a pin del circuito | ✅ validada | [`project/context2.txt`](../project/context2.txt) |
 | Documento de conexiones con netlist completa | ✅ | [`project/esquematico_conexiones.md`](../project/esquematico_conexiones.md) |
 | Esquemático lógico por etapas (SVG/PNG + generador Python) | ✅ | [`project/esquematico_conexiones.svg`](../project/esquematico_conexiones.svg), `.png`, [`generar_esquematico.py`](../project/generar_esquematico.py) |
-| Mapa físico tipo Tinkercad con piezas Fritzing reales | ✅ | [`project/mapa_protoboard.svg`](../project/mapa_protoboard.svg), `.png` |
+| Mapa físico tipo Tinkercad (condensador vectorial propio) | ✅ | [`project/mapa_protoboard.svg`](../project/mapa_protoboard.svg), `.png` |
+| Copia del mapa original de la compañera (sin correcciones) | ✅ | [`project/mapa_protoboard_original.svg`](../project/mapa_protoboard_original.svg), `.png` |
 | Piezas gráficas y atribución de licencia | ✅ | [`project/svgs/README.md`](../project/svgs/README.md) |
 | Verificación funcional de los 10 dígitos | ✅ 0 errores | [`project/verificar_decodificador.py`](../project/verificar_decodificador.py) |
 | Generadores reproducibles integrados en `make` | ✅ | `make esquema`, `make esquema-protoboard` |
+| Firmware ESP32 (Arduino) que lee el circuito y envía por WiFi | ✅ | [`project/esp32/`](../project/esp32/README.md) |
+| API del backend que recibe y guarda las lecturas | ✅ | [`web/backend/server.py`](../web/backend/server.py) |
+| Front que muestra el estado y el historial | ✅ | pestaña **Proyecto ESP32** en [`web/`](../web/README.md) |
 | Montaje físico en protoboard | ⏳ pendiente | — |
-| Firmware del ESP32 | ⏳ pendiente | — |
 
 > **Estado en git:** el directorio `project/` ya fue incorporado al repositorio
 > en el commit `1104590 avances`. Este documento (`docs/08_...md`) y los cambios
@@ -152,7 +155,48 @@ que el resultado sea autocontenido.
 
 ---
 
-## 7. Trabajo pendiente para quien continúe
+## 7. Sistema ESP32 → API → front
+
+El circuito físico ya se puede monitorizar por WiFi. La cadena completa:
+
+```
+74LS + display ── divisores ── GPIO ESP32 ── WiFi ── POST /api/esp/lectura
+                                                          │
+                                                   backend (Python)
+                                                          │
+                                                  front (pestaña Proyecto ESP32)
+```
+
+**Firmware** ([`project/esp32/`](../project/esp32/README.md)): sketch de Arduino
+que lee los 7 segmentos (GPIO 36, 39, 34, 35, 32, 33, 25) y el DIP (26, 27, 14,
+13), decodifica el dígito con la tabla de verdad y lo envía al backend. Envía al
+arrancar, cuando cambia el dígito y un latido cada 30 s. Configúralo copiando
+`secrets.h.example` a `secrets.h` (SSID, password, URL del backend y token).
+
+**Backend** ([`web/backend/server.py`](../web/backend/server.py)):
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| POST | `/api/esp/lectura` | recibe la lectura, la valida y la guarda |
+| GET | `/api/esp/estado` | última lectura + historial en memoria |
+| GET | `/api/esp/historico?n=50` | últimas `n` lecturas |
+| POST | `/api/esp/limpiar` | vacía el historial |
+| GET | `/api/esp/config` | tabla de verdad y configuración |
+
+Las lecturas se guardan en `project/esp32/datos.jsonl`. Para que la ESP32 llegue
+al backend desde la red local:
+
+```bash
+ESP_TOKEN=cambia-esto python3 web/backend/server.py --host 0.0.0.0 --port 8000
+```
+
+El `ESP_TOKEN` del backend y el de `secrets.h` deben coincidir.
+
+**Front** ([`web/`](../web/README.md)): pestaña **Proyecto ESP32** con el display
+de 7 segmentos, el dígito decodificado, el DIP switch, los GPIOs, el historial y
+un simulador de DIP para probar sin hardware.
+
+## 8. Trabajo pendiente para quien continúe
 
 1. **Commitear `project/`** (ver aviso de la sección 2). Es lo primero.
 2. **Armar y probar el circuito físico** siguiendo el orden de `context2.txt`:
@@ -164,10 +208,8 @@ que el resultado sea autocontenido.
    3.3 V del ESP32. La salida típica de un 74LS es ~3.5 V (el nodo queda ≈2.4 V),
    pero **medir con multímetro**; si hace falta, subir la resistencia inferior a
    2.4 kΩ o añadir un limitador/Zener de 3.3 V.
-4. **Escribir el firmware del ESP32** (Arduino o ESP-IDF): configurar los GPIOs
-   como entradas, leer los 7 segmentos, decodificar el dígito 0…9 y enviarlo por
-   serie (y, si se quiere, publicarlo en la web). Usar la tabla de GPIOs de la
-   sección 4. GPIO 34/35/36/39 son **solo entrada**: no se pueden usar como salida.
+4. **Configurar `secrets.h`** con el SSID, la password, la IP del backend y el
+   token (ver [`project/esp32/`](../project/esp32/README.md)) y subir el firmware.
 5. **(Opcional) añadir un modelo VHDL + testbench** del decodificador dentro de
    `practicas/`, para comparar la implementación TTL con la sintetizable en la
    Nexys 4 DDR. Plantillas y flujo en
@@ -181,7 +223,7 @@ que el resultado sea autocontenido.
 
 ---
 
-## 8. Advertencias eléctricas (no omitir)
+## 9. Advertencias eléctricas (no omitir)
 
 - **Nunca** conectar el +5 V de la fuente externa a 3V3 ni VIN del ESP32 mientras
   esté conectado por USB a la PC. El único enlace entre ambos sistemas es **GND**.
@@ -193,7 +235,7 @@ que el resultado sea autocontenido.
 
 ---
 
-## 9. Referencias
+## 10. Referencias
 
 - Guía de conexión original: [`project/context2.txt`](../project/context2.txt).
 - Netlist completa y tablas: [`project/esquematico_conexiones.md`](../project/esquematico_conexiones.md).
