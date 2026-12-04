@@ -213,6 +213,12 @@ ESP_TOKEN=cambia-esto python3 web/backend/server.py --host 0.0.0.0 --port 8000
 
 El `ESP_TOKEN` del backend y el de `secrets.h` deben coincidir.
 
+**Prueba sin circuito:** [`test_endpoint/test_endpoint.ino`](../project/esp32/test_endpoint/test_endpoint.ino)
+envía lecturas programadas 0…9 + un patrón inválido cada 5 s al mismo endpoint,
+sin leer GPIOs. El token ESP32 es **opcional** (`ESP_TOKEN ""` → sin cabecera
+`X-ESP-Token`), y el backend desplegado no lo exige. Instrucciones en
+[`project/esp32/README.md`](../project/esp32/README.md).
+
 **Front** ([`web/`](../web/README.md)): pestaña **Proyecto ESP32** con el display
 de 7 segmentos, el dígito decodificado, el DIP switch, los GPIOs, el historial y
 un simulador de DIP para probar sin hardware.

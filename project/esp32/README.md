@@ -92,8 +92,39 @@ El backend valida el patrón de segmentos contra la tabla de verdad y devuelve
 `{"ok":true,"digito":0,...}`. Si el patrón no corresponde a ningún dígito,
 marca la lectura como `valido: false` (el front la muestra en rojo).
 
+## Probar el endpoint con la placa (sin montar el circuito)
+
+Sketch de prueba: [`test_endpoint/test_endpoint.ino`](./test_endpoint/test_endpoint.ino).
+No lee ningún GPIO: envía **lecturas programadas** (0, 1, … 9 y un patrón
+inválido) cada 5 s al mismo endpoint. Sirve para validar WiFi, URL, token y que
+el front pinta los dígitos antes de tener el decodificador montado.
+
+```bash
+# 1. configuración de esta carpeta (en el IDE Arduino, el sketch busca secrets.h aquí)
+cp project/esp32/test_endpoint/secrets.h.example project/esp32/test_endpoint/secrets.h
+
+# 2. abre project/esp32/test_endpoint/test_endpoint.ino
+#    placa: ESP32 DevModule, sube el sketch
+
+# 3. monitor serie a 115200
+```
+
+Al arrancar imprime la URL completa
+`https://digital-design.castelancarpinteyro.com/api/esp/lectura`, el estado del
+token y la IP. Luego va enviando `digito=0 … 9` y `digito=-1` (patrón inválido,
+el front lo muestra en rojo). El LED integrado parpadea en cada `HTTP 200`.
+Cambia `INTERVALO_MS` (por defecto 5000) si quieres ir más rápido.
+
+**El token no hace falta para probar.** Con `ESP_TOKEN ""` en `secrets.h` el
+sketch no envía la cabecera `X-ESP-Token`; el backend desplegado arranca sin
+`ESP_TOKEN`, así que acepta las lecturas igual. Solo rellénalo si levantas un
+backend propio que exija token.
+
+Cuando funcione, sube el sketch real [`esp32_decodificador.ino`](./esp32_decodificador.ino)
+para empezar a leer las salidas digitales del circuito.
+
 ## Verificar sin hardware
 
 El front tiene una pestaña **Proyecto ESP32** con un simulador de DIP que envía
 lecturas de prueba al mismo endpoint, para probar backend y front sin montar el
-circuito.
+circuito ni usar la placa.
