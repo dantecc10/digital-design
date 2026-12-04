@@ -80,6 +80,15 @@ vistazo.
 > La **ubicación física es orientativa**: `context2.txt` no fija filas ni
 > columnas. La netlist pin a pin de esta página es la fuente exacta.
 
+> **Convención de símbolos:** un punto de color con borde blanco = **nodo**
+> (cables unidos); un cruce de cables **sin punto** = **sin conexión**. La línea
+> gris semitransparente es la continuidad interna de la tira de 5 agujeros.
+>
+> Para armar sin perderse, usa la
+> [**guía de armado progresiva**](./assembling-guide.md) (7 pasos) y sus
+> diagramas [`pasos/`](./pasos/): en cada paso lo ya cableado se ve atenuado y
+> solo el paso actual a color.
+
 **Orden de cableado recomendado** (sigue el de `context2.txt`):
 
 1. Alimentación y tierra común (protoboards unidos, rieles, GND al ESP32).

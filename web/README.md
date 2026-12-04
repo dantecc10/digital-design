@@ -83,6 +83,9 @@ make web-test
 | GET | `/api/esp/historico?n=50` | últimas `n` lecturas (las más recientes primero) |
 | POST | `/api/esp/lectura` | lectura de la ESP32 (`X-ESP-Token` si `ESP_TOKEN` está definido) |
 | POST | `/api/esp/limpiar` | vacía el historial |
+| GET | `/api/pasos` | los 7 pasos de montaje (título, tareas y ruta de imagen) |
+| GET | `/pasos/paso_N.svg` / `.png` | diagramas progresivos de montaje |
+| GET | `/proyecto/<archivo>` | artefactos de `project/` (mapa, guía, esquemático) |
 
 Las lecturas de la ESP32 se guardan en `project/esp32/datos.jsonl` (o en la
 ruta indicada con `--datos` / `ESP_DATOS`). Para que la ESP32 pueda llegar al

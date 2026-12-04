@@ -73,6 +73,17 @@ netlist exacta está en [`project/esquematico_conexiones.md`](../project/esquema
 
 ---
 
+### Armado paso a paso
+
+El mapa completo tiene todos los cables a la vez y puede abrumar. Para montar
+con calma usa la **guía progresiva** de 7 pasos
+([`project/assembling-guide.md`](../project/assembling-guide.md)) y sus
+diagramas ([`project/pasos/`](../project/pasos/)): en cada paso lo ya cableado
+se ve atenuado y solo el paso actual a color. También hay un selector en la
+pestaña **Montaje por pasos** del front. Se generan con `make pasos`.
+
+---
+
 ## 4. Resumen lógico del decodificador
 
 Señales intermedias (verificadas contra el cableado de `context2.txt`):

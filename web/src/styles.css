@@ -329,7 +329,7 @@ code, pre, .meta, .identificador {
 }
 
 /* ---------- Proyecto ESP32 / decodificador fisico ---------- */
-.playground, .deco { grid-column: 1 / -1; }
+.playground, .deco, .pasos { grid-column: 1 / -1; }
 .deco { max-width: 1280px; width: 100%; margin: 0 auto; padding: 26px 30px 50px; }
 .deco-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 18px; }
 .deco-cab h2 { margin: 0 0 6px; font-size: 25px; }
@@ -379,4 +379,27 @@ code, pre, .meta, .identificador {
 @media (max-width: 900px) {
   .deco-grid { grid-template-columns: 1fr; }
   .deco { padding: 16px; }
+}
+
+/* ---------- Montaje por pasos ---------- */
+.pasos { max-width: 1280px; width: 100%; margin: 0 auto; padding: 26px 30px 50px; }
+.pasos a { color: var(--acento); }
+.pasos-nav { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
+.pasos-indice { display: flex; gap: 6px; }
+.paso-dot {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--panel-2); color: var(--texto);
+  border: 1px solid var(--borde); font-weight: 700; font-size: 14px;
+}
+.paso-dot:hover { border-color: var(--acento); color: var(--acento); }
+.paso-dot.activo { background: var(--acento); color: #06201d; border-color: var(--acento); }
+.paso-panel { padding: 20px; }
+.paso-tareas { margin: 0 0 16px; padding-left: 20px; line-height: 1.7; font-size: 13.5px; }
+.paso-tareas li::marker { color: var(--acento); }
+.paso-img {
+  width: 100%; display: block; background: #fff;
+  border: 1px solid var(--borde); border-radius: 8px;
+}
+@media (max-width: 900px) {
+  .pasos { padding: 16px; }
 }

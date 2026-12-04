@@ -9,6 +9,8 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': 'http://localhost:8000',
+      '/pasos': 'http://localhost:8000',
+      '/proyecto': 'http://localhost:8000',
     },
   },
   build: {

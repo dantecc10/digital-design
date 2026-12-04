@@ -16,6 +16,7 @@
 #     make web-test    comprueba la API del simulador visual
 #     make esquema     regenera el esquematico del proyecto 74LS + ESP32
 #     make esquema-protoboard  regenera el mapa fisico tipo Tinkercad
+#     make pasos       regenera los 7 diagramas progresivos de montaje
 #     make clean       limpia los artefactos de compilacion
 # ============================================================================
 
@@ -41,6 +42,7 @@ ayuda:
 	@echo "  make web-test    comprobar la API del simulador visual"
 	@echo "  make esquema     regenerar el esquematico del proyecto 74LS + ESP32"
 	@echo "  make esquema-protoboard  regenerar el mapa fisico tipo Tinkercad"
+	@echo "  make pasos       regenerar los 7 diagramas progresivos de montaje"
 	@echo "  make practica    crear practicas/$(NUEVA)"
 	@echo "  make clean       borrar los artefactos de compilacion"
 	@echo
@@ -140,6 +142,12 @@ esquema-protoboard:
 	@$(INKSCAPE) project/mapa_protoboard.svg \
 	    --export-filename=project/mapa_protoboard.png --export-width=3582 >/dev/null 2>&1
 	@echo "Mapa fisico regenerado: project/mapa_protoboard.{svg,png}"
+
+# --- Diagramas progresivos de montaje (7 pasos) ----------------------------
+.PHONY: pasos
+pasos:
+	@python3 project/generar_pasos.py
+	@echo "Pasos regenerados en project/pasos/ · Guia: project/assembling-guide.md"
 
 # --- Plantilla de practica nueva -------------------------------------------
 NUEVA ?= p01_nombre

@@ -17,6 +17,7 @@ export const obtenerPractica = (id) => peticion(`/api/practicas/${encodeURICompo
 export const obtenerSalud = () => peticion('/api/health');
 
 // --- Proyecto: decodificador fisico + ESP32 ---
+export const obtenerPasos = () => peticion('/api/pasos');
 export const obtenerEstadoESP = () => peticion('/api/esp/estado');
 export const obtenerHistoricoESP = (n = 50) => peticion(`/api/esp/historico?n=${n}`);
 export const obtenerConfigESP = () => peticion('/api/esp/config');

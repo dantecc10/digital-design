@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -136,6 +137,22 @@ class AlmacenLecturas:
 RUTA_DATOS = Path(os.environ["ESP_DATOS"]) if os.environ.get("ESP_DATOS") else REPO_ROOT / "project" / "esp32" / "datos.jsonl"
 ALMACEN = AlmacenLecturas(RUTA_DATOS)
 ESP_TOKEN = os.environ.get("ESP_TOKEN", "")
+
+# Diagramas progresivos de montaje (project/pasos/)
+PASOS_DIR = REPO_ROOT / "project" / "pasos"
+_PASOS_CACHE = None
+
+
+def cargar_pasos() -> list:
+    """Carga la lista de pasos desde el generador del mapa (cacheada)."""
+    global _PASOS_CACHE
+    if _PASOS_CACHE is None:
+        spec = importlib.util.spec_from_file_location(
+            "generar_mapa_protoboard", REPO_ROOT / "project" / "generar_mapa_protoboard.py")
+        modulo = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(modulo)
+        _PASOS_CACHE = modulo.PASOS_MONTAJE
+    return _PASOS_CACHE
 
 
 def _ahora() -> str:
@@ -358,6 +375,7 @@ class Manejador(BaseHTTPRequestHandler):
             ".js": "text/javascript; charset=utf-8",
             ".css": "text/css; charset=utf-8",
             ".svg": "image/svg+xml",
+            ".md": "text/markdown; charset=utf-8",
             ".json": "application/json; charset=utf-8",
             ".png": "image/png",
             ".ico": "image/x-icon",
@@ -411,8 +429,33 @@ class Manejador(BaseHTTPRequestHandler):
                 "max_historial": ALMACEN.max,
             })
             return
+        if ruta == "/api/pasos":
+            pasos = [
+                {"numero": n, "titulo": t, "tareas": list(tareas),
+                 "svg": f"/pasos/paso_{n}.svg", "png": f"/pasos/paso_{n}.png"}
+                for n, t, tareas in cargar_pasos()
+            ]
+            self._json({"pasos": pasos})
+            return
         if ruta.startswith("/api/"):
             self._json({"error": "Ruta de API desconocida"}, 404)
+            return
+        if ruta.startswith("/pasos/"):
+            nombre = unquote(ruta[len("/pasos/"):])
+            destino = (PASOS_DIR / nombre).resolve()
+            if not str(destino).startswith(str(PASOS_DIR.resolve())) or not destino.is_file():
+                self.send_error(404, "No encontrado")
+                return
+            self._archivo(destino)
+            return
+        if ruta.startswith("/proyecto/"):
+            nombre = unquote(ruta[len("/proyecto/"):])
+            base = (REPO_ROOT / "project").resolve()
+            destino = (base / nombre).resolve()
+            if not str(destino).startswith(str(base)) or not destino.is_file():
+                self.send_error(404, "No encontrado")
+                return
+            self._archivo(destino)
             return
 
         # Static: se sirve web/dist. Cualquier ruta sin extension cae en index.html.

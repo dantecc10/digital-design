@@ -129,8 +129,20 @@ class SVG:
     def __init__(self, w: float, h: float):
         self.w, self.h = w, h
         self.layers = {"bg": [], "wires": [], "comps": [], "dots": [], "labels": []}
+        # Para los diagramas de montaje paso a paso:
+        #   paso = 0        -> elemento base (componentes, siempre a opacidad plena)
+        #   paso = 1..N     -> elemento que se anade en ese paso
+        #   paso_max = None -> mapa completo; si es un numero, atenua los pasos < paso_max
+        self.paso = 0
+        self.paso_max: int | None = None
+        self.atenuacion = 0.30
 
     def _add(self, layer: str, s: str):
+        if self.paso_max is not None:
+            if self.paso and self.paso > self.paso_max:
+                return                      # aun no toca: se oculta
+            if self.paso and self.paso < self.paso_max:
+                s = f'<g opacity="{self.atenuacion}">{s}</g>'   # ya cableado: atenuado
         self.layers[layer].append(s)
 
     def rect(self, x, y, w, h, fill="none", stroke="none", sw=1, rx=0, op=1, layer="comps"):
@@ -281,6 +293,48 @@ ESP32_GPIOS = [
     ("25",      "SEG_G"),
 ]
 
+# ---------------------------------------------------------------------------
+# Pasos de montaje (diagramas progresivos)
+# ---------------------------------------------------------------------------
+# (numero, titulo, lista de tareas). La guia de armado (project/assembling-guide.md)
+# y el generador project/generar_pasos.py usan esta lista.
+PASOS_MONTAJE = [
+    (1, "Colocar los componentes",
+     ["8 integrados DIP-14 (muesca a la izquierda, pin 1 abajo-izquierda)",
+      "DIP switch de 4 posiciones",
+      "Display de 7 segmentos (catodo comun)",
+      "8 condensadores 104 de desacoplo",
+      "Resistencias 330 Ω (x7), 10 kΩ (x4), 1 kΩ (x7) y 2.2 kΩ (x7)",
+      "Fuente de 5 V y ESP32 DevKit (esta fuera de la protoboard)"]),
+    (2, "Alimentacion: +5 V y GND de los chips",
+     ["Puentes entre los rieles de las dos protoboards",
+      "Fuente de 5 V a los rieles rojo (+5 V) y azul (GND)",
+      "p14 de cada chip a +5 V y p7 a GND",
+      "Condensador 104 entre p14 y p7 de cada chip"]),
+    (3, "Entradas BCD desde el DIP switch",
+     ["Pines 1-4 del DIP a +5 V",
+      "Pines 5-8 del DIP a las resistencias de 10 kΩ y de ahi a GND",
+      "Buses D, C, B y A hasta los pines de los chips"]),
+    (4, "Logica intermedia: NOT, XOR y AND",
+     ["Puentes U8 p3 -> U1 p9 (X1r) y U8 p6 -> U1 p11 (X2r)",
+      "Negaciones ~C, ~B y ~A desde U1",
+      "XOR/XNOR X1, X2 y X3",
+      "Productos P1 a P7 (U2 y U3)"]),
+    (5, "Etapa OR (U4 a U7)",
+     ["Puentes internos t1, t6 y t7",
+      "Puentes t5 (U6) y SEG_E (U5)",
+      "Puentes entre chips t2, t3 y t4"]),
+    (6, "Display de 7 segmentos",
+     ["Bus de segmentos desde U4 a U7",
+      "Resistencia de 330 Ω en serie con cada segmento",
+      "Conexion a los pines del display (10,9,8,7,6 arriba; 1,2,3,4,5 abajo)",
+      "Pines 3 y 8 del display a GND"]),
+    (7, "Divisores de voltaje y ESP32",
+     ["Divisores 1 kΩ / 2.2 kΩ de cada segmento",
+      "Salida de 3.3 V a los GPIOs 36, 39, 34, 35, 32, 33 y 25",
+      "GND del riel azul a un GND del ESP32 (tierra comun)"]),
+]
+
 
 def register_all_pins():
     # DIP switch
@@ -403,7 +457,35 @@ def draw_capacitor(s: SVG, x: float, y: float, escala: float = 1.0, patas: float
     s.text(x, y + 2.0 * escala, "104", 6.4 * escala, "#ffffff", weight="bold", layer="labels")
 
 
+def draw_source_body(s: SVG):
+    """Paso 1: cuerpo de la fuente de 5 V (sin cables)."""
+    src_x, src_y = 20, BY + 40
+    s.image(src_x, src_y, 115, 225, "fuente.svg", layer="comps")
+    s.text(src_x + 57, src_y - 10, "FUENTE 5 V DC", 10, "#1e293b", weight="bold", layer="labels")
+
+
+def draw_resistors(s: SVG):
+    """Paso 1: cuerpos de las resistencias (sin cables)."""
+    seg_bus_y0 = BY + BH + 145
+    res_bank_x = (B1X + BW + B2X) / 2
+    for i, _net in enumerate(SEG_ORDER):
+        by = seg_bus_y0 + i * 28
+        draw_resistor(s, res_bank_x, by, vertical=False, value="330 Ω", size=28)
+        div_col = DIV_START_COL + i * 3
+        dcol_x = cx(B2X, div_col)
+        gcol_x = cx(B2X, div_col + 1)
+        draw_resistor(s, dcol_x, BY + 180, vertical=True,
+                      value="1 k" if i == 0 else "", size=26, label_side="left")
+        draw_resistor(s, gcol_x, BY + 180, vertical=True,
+                      value="2.2 k" if i == 0 else "", size=26, label_side="right")
+    # Pull-downs de 10 kΩ del DIP switch
+    for i in range(4):
+        px = cx(B1X, DIP_COL + i)
+        draw_resistor(s, px, ROW_BOT[2], vertical=True, value=("10k" if i == 3 else ""), size=24)
+
+
 def draw_dip_switch(s: SVG, board_x: float, col: int):
+    """Paso 1: cuerpo del DIP switch (sin cables)."""
     x = cx(board_x, col) - 9
     w = 4 * PITCH - 4
     y, h = BY + 132, 76
@@ -412,23 +494,27 @@ def draw_dip_switch(s: SVG, board_x: float, col: int):
     s.text(x + w / 2, y + 12, "DIP SW 4", 9, "#eef2f7", weight="bold", layer="comps")
     for i, name in enumerate(("D", "C", "B", "A")):
         px = cx(board_x, col + i)
-        # Pin superior -> +5V
         s.rect(px - 4, Y_UPPER - 7, 8, 14, fill="url(#metal)", stroke="#7b848e", sw=0.5, rx=1, layer="comps")
-        s.line(px, Y_UPPER - 7, px, Y_RAIL_TOP, COLOR["power"], 1.8, layer="wires")
-        s.jdot(px, Y_RAIL_TOP, COLOR["power"], 3.0)
         s.text(px, Y_UPPER - 13, str(i + 1), 7.5, COLOR["power"], weight="bold", layer="labels")
-        # Conmutador
         s.rect(px - 7.5, BY + 154, 15, 24, fill="#e6e9ee", stroke="#7b848f", sw=0.8, rx=2, layer="comps")
         s.rect(px - 5.5, BY + 157 + (8 if i % 2 else 0), 11, 7,
                fill="#4d5663", stroke="#2c333c", sw=0.6, rx=1.5, layer="comps")
         s.text(px, BY + 151, "ON", 5.5, "#94a3b8", layer="comps")
-        # Pin inferior + pull-down 10 kOhm a GND
         s.rect(px - 4, Y_LOWER - 7, 8, 14, fill="url(#metal)", stroke="#7b848e", sw=0.5, rx=1, layer="comps")
+        s.tag(px, BY + 36, name, color_of(name), size=8, w=17)
+
+
+def draw_dip_switch_wires(s: SVG, board_x: float, col: int):
+    """Paso 3: DIP switch -> +5 V (pines 1-4) y pull-down 10 k a GND (pines 5-8)."""
+    for i, name in enumerate(("D", "C", "B", "A")):
+        px = cx(board_x, col + i)
+        # Pin superior -> +5V
+        s.line(px, Y_UPPER - 7, px, Y_RAIL_TOP, COLOR["power"], 1.8, layer="wires")
+        s.jdot(px, Y_RAIL_TOP, COLOR["power"], 3.0)
+        # Pin inferior + pull-down 10 kOhm a GND
         s.strip_trace(px, Y_LOWER, ROW_BOT[4], color_of(name))
         s.line(px, Y_LOWER + 7, px, Y_RAIL_BOT, COLOR["gnd"], 1.4, layer="wires")
-        draw_resistor(s, px, ROW_BOT[2], vertical=True, value=("10k" if i == 3 else ""), size=24)
         s.jdot(px, Y_RAIL_BOT, COLOR["gnd"], 3.0)
-        s.tag(px, BY + 36, name, color_of(name), size=8, w=17)
 
 
 def draw_chip(s: SVG, board_x: float, col: int, ref: str, part: str, up_nets, lo_nets):
@@ -443,39 +529,6 @@ def draw_chip(s: SVG, board_x: float, col: int, ref: str, part: str, up_nets, lo
 
     nums_up = [14, 13, 12, 11, 10, 9, 8]
     nums_lo = list(range(1, 8))
-
-    # Alimentacion p14 -> +5V y p7 -> GND + capacitor de desacoplo en la columna exclusiva col+7
-    p14x = cx(board_x, col)
-    p7x = cx(board_x, col + 6)
-    s.line(p14x, Y_UPPER - 4, p14x, Y_RAIL_TOP, COLOR["power"], 2.0, layer="wires")
-    s.jdot(p14x, Y_RAIL_TOP, COLOR["power"], 3.4)
-    s.line(p7x, Y_LOWER + 4, p7x, Y_RAIL_BOT, COLOR["gnd"], 2.0, layer="wires")
-    s.jdot(p7x, Y_RAIL_BOT, COLOR["gnd"], 3.4)
-
-    # Capacitor 0.1 uF (104) en columna exclusiva col+7 (sin otros cables) unido solidamente a +5V (p14) y GND (p7)
-    cap_x = cx(board_x, col + 7)
-    cap_top_y = Y_UPPER   # fila e (patita superior del cap)
-    cap_bot_y = Y_LOWER   # fila f (patita inferior del cap)
-    s.line(cap_x, Y_RAIL_TOP, cap_x, ROW_TOP[0], COLOR["power"], 2.2, layer="wires")
-    s.strip_trace(cap_x, ROW_TOP[0], cap_top_y, COLOR["power"])
-    s.pin_hole_dot(cap_x, cap_top_y, COLOR["power"])
-    s.jdot(cap_x, Y_RAIL_TOP, COLOR["power"], 3.2)
-
-    s.line(cap_x, ROW_BOT[4], cap_x, Y_RAIL_BOT, COLOR["gnd"], 2.2, layer="wires")
-    s.strip_trace(cap_x, cap_bot_y, ROW_BOT[4], COLOR["gnd"])
-    s.pin_hole_dot(cap_x, cap_bot_y, COLOR["gnd"])
-    s.jdot(cap_x, Y_RAIL_BOT, COLOR["gnd"], 3.2)
-
-    # Enlace visual explicito hacia p7 (adyacente en col+6) para dejar claro el par p14-p7
-    s.line(p7x, ROW_BOT[3], cap_x, ROW_BOT[3], COLOR["gnd"], 1.4, dash="2,2", layer="wires")
-    s.jdot(p7x, ROW_BOT[3], COLOR["gnd"], 2.6)
-    s.jdot(cap_x, ROW_BOT[3], COLOR["gnd"], 2.6)
-
-    cap_num = ref.replace("U", "C")
-    draw_capacitor(s, cap_x, BY + 180)
-    # Referencia C1..C8 en el hueco libre entre el cable de p7 y la pata del
-    # condensador (no se superpone a ningun cable).
-    s.text(cap_x - 11, BY + 240, cap_num, 6.8, "#334155", weight="bold", layer="labels")
 
     # Numeracion y etiquetas de pines (sin cruzar la zona de cables)
     for i, net in enumerate(up_nets):
@@ -493,6 +546,57 @@ def draw_chip(s: SVG, board_x: float, col: int, ref: str, part: str, up_nets, lo
             s.tag(px, ty, net, color_of(net), size=7.2)
 
 
+def draw_power(s: SVG):
+    """Paso 2: puentes de rieles, fuente de 5 V y alimentacion p14/p7 de los chips."""
+    # Puentes entre los rieles de las dos protoboards
+    draw_rail_bridge(s, B1X + BW, B2X, Y_RAIL_TOP, COLOR["power"], "+5V")
+    draw_rail_bridge(s, B1X + BW, B2X, Y_RAIL_BOT, COLOR["gnd"], "GND")
+
+    # Fuente 5 V: cables hacia los rieles (el cuerpo se dibuja en el paso 1)
+    src_x, src_y = 20, BY + 40
+    s.poly([(src_x + 90, src_y + 185), (B1X - 18, src_y + 185),
+            (B1X - 18, Y_RAIL_TOP), (B1X + 14, Y_RAIL_TOP)],
+           stroke=COLOR["power"], sw=3.0, layer="wires")
+    s.tag(B1X - 24, Y_RAIL_TOP + 22, "+5V", COLOR["power"], size=8)
+    s.poly([(src_x + 55, src_y + 215), (B1X - 28, src_y + 215),
+            (B1X - 28, Y_RAIL_BOT), (B1X + 14, Y_RAIL_BOT)],
+           stroke=COLOR["gnd"], sw=3.0, layer="wires")
+    s.tag(B1X - 26, Y_RAIL_BOT - 20, "GND", COLOR["gnd"], size=8)
+
+    # p14/p7 de cada chip + condensador de desacoplo 104
+    for bx, scol, ref, _part, _up, _lo in CHIPS_SPEC:
+        p14x = cx(bx, scol)
+        p7x = cx(bx, scol + 6)
+        s.line(p14x, Y_UPPER - 4, p14x, Y_RAIL_TOP, COLOR["power"], 2.0, layer="wires")
+        s.jdot(p14x, Y_RAIL_TOP, COLOR["power"], 3.4)
+        s.line(p7x, Y_LOWER + 4, p7x, Y_RAIL_BOT, COLOR["gnd"], 2.0, layer="wires")
+        s.jdot(p7x, Y_RAIL_BOT, COLOR["gnd"], 3.4)
+
+        cap_x = cx(bx, scol + 7)
+        cap_top_y = Y_UPPER   # fila e (patita superior del cap)
+        cap_bot_y = Y_LOWER   # fila f (patita inferior del cap)
+        s.line(cap_x, Y_RAIL_TOP, cap_x, ROW_TOP[0], COLOR["power"], 2.2, layer="wires")
+        s.strip_trace(cap_x, ROW_TOP[0], cap_top_y, COLOR["power"])
+        s.pin_hole_dot(cap_x, cap_top_y, COLOR["power"])
+        s.jdot(cap_x, Y_RAIL_TOP, COLOR["power"], 3.2)
+
+        s.line(cap_x, ROW_BOT[4], cap_x, Y_RAIL_BOT, COLOR["gnd"], 2.2, layer="wires")
+        s.strip_trace(cap_x, cap_bot_y, ROW_BOT[4], COLOR["gnd"])
+        s.pin_hole_dot(cap_x, cap_bot_y, COLOR["gnd"])
+        s.jdot(cap_x, Y_RAIL_BOT, COLOR["gnd"], 3.2)
+
+        # Enlace visual explicito hacia p7 (adyacente en col+6): aclara el par p14-p7
+        s.line(p7x, ROW_BOT[3], cap_x, ROW_BOT[3], COLOR["gnd"], 1.4, dash="2,2", layer="wires")
+        s.jdot(p7x, ROW_BOT[3], COLOR["gnd"], 2.6)
+        s.jdot(cap_x, ROW_BOT[3], COLOR["gnd"], 2.6)
+
+        cap_num = ref.replace("U", "C")
+        draw_capacitor(s, cap_x, BY + 180)
+        # Referencia C1..C8 en el hueco libre entre el cable de p7 y la pata del
+        # condensador (no se superpone a ningun cable).
+        s.text(cap_x - 11, BY + 240, cap_num, 6.8, "#334155", weight="bold", layer="labels")
+
+
 def draw_display(s: SVG, board_x: float, col: int):
     """Display 7 segmentos de 10 pines (catodo comun)."""
     s.image(cx(board_x, col + 2) - 24, Y_UPPER - 5, 48, 70, "display_7seg.svg", layer="comps")
@@ -504,6 +608,27 @@ def draw_display(s: SVG, board_x: float, col: int):
            ("7", "a", "SEG_A"), ("6", "b", "SEG_B")]
     bot = [("1", "e", "SEG_E"), ("2", "d", "SEG_D"), ("3", "GND", "GND"),
            ("4", "c", "SEG_C"), ("5", "DP", None)]
+
+    # Patitas del display: unen visualmente el cuerpo con cada agujero de pin
+    # para que las conexiones no queden "volando".
+    cuerpo_izq, cuerpo_der = mid_x - 24, mid_x + 24
+    cuerpo_sup, cuerpo_inf = Y_UPPER - 5, Y_UPPER - 5 + 70
+    for i, (_num, _seg, _net) in enumerate(top):
+        px = cx(board_x, col + i)
+        if px < cuerpo_izq:
+            s.line(px, Y_UPPER, cuerpo_izq, Y_UPPER, "#9aa3ad", 2.0, layer="comps")
+        elif px > cuerpo_der:
+            s.line(cuerpo_der, Y_UPPER, px, Y_UPPER, "#9aa3ad", 2.0, layer="comps")
+        else:
+            s.line(px, Y_UPPER, px, cuerpo_sup, "#9aa3ad", 2.0, layer="comps")
+    for i, (_num, _seg, _net) in enumerate(bot):
+        px = cx(board_x, col + i)
+        if px < cuerpo_izq:
+            s.line(px, Y_LOWER, cuerpo_izq, Y_LOWER, "#9aa3ad", 2.0, layer="comps")
+        elif px > cuerpo_der:
+            s.line(cuerpo_der, Y_LOWER, px, Y_LOWER, "#9aa3ad", 2.0, layer="comps")
+        else:
+            s.line(px, Y_LOWER, px, cuerpo_inf, "#9aa3ad", 2.0, layer="comps")
     for i, (num, seg_ch, net) in enumerate(top):
         px = cx(board_x, col + i)
         s.text(px, Y_UPPER - 10, num, 7.2, "#334155", weight="bold", layer="labels")
@@ -594,23 +719,13 @@ def draw_bus_tap_to_pin(s: SVG, bus_y: float, comp: str, pin, net: str,
 
 
 def draw_wires(s: SVG):
-    # 1. Puentes entre rieles de protoboard 1 y 2
-    draw_rail_bridge(s, B1X + BW, B2X, Y_RAIL_TOP, COLOR["power"], "+5V")
-    draw_rail_bridge(s, B1X + BW, B2X, Y_RAIL_BOT, COLOR["gnd"], "GND")
+    # ---- Paso 2: alimentacion (+5 V y GND de los chips) ------------------
+    s.paso = 2
+    draw_power(s)
 
-    # 2. Alimentacion desde Fuente 5V (ubicada a la izquierda de Protoboard 1)
-    src_x, src_y = 20, BY + 40
-    s.image(src_x, src_y, 115, 225, "fuente.svg", layer="comps")
-    s.text(src_x + 57, src_y - 10, "FUENTE 5 V DC", 10, "#1e293b", weight="bold", layer="labels")
-    # Cable +5V (rojo) y GND (gris azulado) hacia el inicio de los rieles
-    s.poly([(src_x + 90, src_y + 185), (B1X - 18, src_y + 185),
-            (B1X - 18, Y_RAIL_TOP), (B1X + 14, Y_RAIL_TOP)],
-           stroke=COLOR["power"], sw=3.0, layer="wires")
-    s.tag(B1X - 24, Y_RAIL_TOP + 22, "+5V", COLOR["power"], size=8)
-    s.poly([(src_x + 55, src_y + 215), (B1X - 28, src_y + 215),
-            (B1X - 28, Y_RAIL_BOT), (B1X + 14, Y_RAIL_BOT)],
-           stroke=COLOR["gnd"], sw=3.0, layer="wires")
-    s.tag(B1X - 26, Y_RAIL_BOT - 20, "GND", COLOR["gnd"], size=8)
+    # ---- Paso 3: entradas BCD -------------------------------------------
+    s.paso = 3
+    draw_dip_switch_wires(s, B1X, DIP_COL)
 
     # 3. BUS BCD (D, C, B, A) debajo de las protoboards (y = 785..830)
     bcd_y = {"D": BY + BH + 55, "C": BY + BH + 72, "B": BY + BH + 89, "A": BY + BH + 106}
@@ -659,6 +774,8 @@ def draw_wires(s: SVG):
         s.line(min(xs), by, max(xs), by, color_of(net), 2.1, layer="wires")
         s.tag(cx(B1X, 7), by, f"Bus {net}", color_of(net), size=7.8, w=42)
 
+    # ---- Paso 4: logica intermedia (NOT, XOR, AND) ----------------------
+    s.paso = 4
     # 4. Conexiones directas U8 -> U1 (X1r = U8 p3 -> U1 p9 ; X2r = U8 p6 -> U1 p11)
     # Cruzan por el callejon libre cols 17..18 (sin tocar C1 en col 16)
     x1_src = pin_xy("U8", 3, row_idx=2)
@@ -745,6 +862,8 @@ def draw_wires(s: SVG):
         s.line(min(xs), y_trk, max(xs), y_trk, c, 2.0, layer="wires")
         s.tag(lx, y_trk, net, c, size=7.8)
 
+    # ---- Paso 5: etapa OR (U4..U7) --------------------------------------
+    s.paso = 5
     # 6. Puentes locales e intermedios de la etapa OR (U4..U7)
     # Internos en el mismo chip (U4 t1: p3->p4, U6 t6: p8->p13, U7 t7: p3->p4)
     for comp, p_out, p_in, net, ridx in (
@@ -814,6 +933,8 @@ def draw_wires(s: SVG):
         "SEG_C": (4,  None, 0), # pin 4  (col 54 bot) directo
     }
 
+    # ---- Paso 6: display de 7 segmentos ---------------------------------
+    s.paso = 6
     # Display pines comunes a GND (pin 3 abajo directo, pin 8 arriba por col 56)
     p3x, p3y = pin_xy("DISP", 3, row_idx=0)
     s.strip_trace(p3x, Y_LOWER, p3y, COLOR["gnd"])
@@ -858,8 +979,9 @@ def draw_wires(s: SVG):
 
         # Bus sin atenuar desde R 330 (lado derecho) -> U4..U7 -> entrada del divisor
         s.line(res_bank_x + 22, by, sx, by, c, 2.0, layer="wires")
-        draw_resistor(s, res_bank_x, by, vertical=False, value="330 Ω", size=28)
 
+        # ---- Paso 7: divisores de voltaje y ESP32 -------------------------
+        s.paso = 7
         # (c) Derivacion derecha hacia el divisor 1 k / 2.2 k en protoboard 2
         div_col = DIV_START_COL + i * 3
         dcol_x = cx(B2X, div_col)
@@ -876,8 +998,6 @@ def draw_wires(s: SVG):
         s.tag(B2X + 30, by, net, c, size=7.8, w=42)
 
         # R 1 kOhm cruzando el canal central en div_col (fila f -> fila e)
-        draw_resistor(s, dcol_x, BY + 180, vertical=True,
-                      value="1 k" if i == 0 else "", size=26, label_side="left")
         if i == 0:
             dtitle = "DIVISORES 5V→3.3V (1 kΩ + 2.2 kΩ)"
             dtw = len(dtitle) * 5.1 + 12
@@ -890,8 +1010,6 @@ def draw_wires(s: SVG):
         s.jdot(dcol_x, ROW_TOP[2], c, 3.3)
         s.strip_trace(gcol_x, ROW_TOP[2], ROW_TOP[4], c)
         s.pin_hole_dot(gcol_x, ROW_TOP[2], c)
-        draw_resistor(s, gcol_x, BY + 180, vertical=True,
-                      value="2.2 k" if i == 0 else "", size=26, label_side="right")
         s.strip_trace(gcol_x, ROW_BOT[0], ROW_BOT[1], COLOR["gnd"])
         s.line(gcol_x, ROW_BOT[1], gcol_x, Y_RAIL_BOT, COLOR["gnd"], 1.6, layer="wires")
         s.jdot(gcol_x, Y_RAIL_BOT, COLOR["gnd"], 3.0)
@@ -906,6 +1024,8 @@ def draw_wires(s: SVG):
         s.pin_hole_dot(dcol_x, ROW_TOP[0], c)
         s.tag(dcol_x, BY - 13, net.replace("SEG_", "N_"), c, size=6.6, w=20)
 
+    # ---- Paso 7 (continuacion): tierra comun -----------------------------
+    s.paso = 7
     # 8. Tierra comun obligatoria: riel GND protoboard 2 -> ESP32 GND
     gnd_esp_y = ESP_Y + 590 - 20
     s.poly([(B2X + BW - 14, Y_RAIL_BOT), (ESP_X - 48, Y_RAIL_BOT),
@@ -939,6 +1059,23 @@ def draw_top_legend(s: SVG):
         s.jdot(cur_x + 13, ly - 1, col, 3.5)
         s.text(cur_x + 34, ly + 3, text, 10.5, "#1e293b", anchor="start", weight="bold", layer="labels")
         cur_x += 72 + len(text) * 6.5
+
+
+def draw_symbol_legend(s: SVG):
+    """Leyenda de simbolos: que significa un punto y un cruce de cables."""
+    ly = 78
+    s.rect(50, ly - 14, 660, 28, fill="#ffffff", stroke="#cbd5e1", sw=1, rx=6, layer="bg")
+    # Nodo: dos cables de distinto color unidos por un punto
+    s.line(80, ly, 150, ly, COLOR["power"], 3.0, layer="labels")
+    s.line(150, ly, 150, ly - 24, COLOR["inv"], 3.0, layer="labels")
+    s.jdot(150, ly, COLOR["power"], 3.5)
+    s.text(162, ly + 3, "nodo = cables unidos (conexion)", 10.5, "#1e293b",
+           anchor="start", weight="bold", layer="labels")
+    # Cruce: dos cables que se cruzan sin punto (no conectados)
+    s.line(410, ly, 480, ly, COLOR["power"], 3.0, layer="labels")
+    s.line(445, ly - 24, 445, ly + 24, COLOR["inv"], 3.0, layer="labels")
+    s.text(492, ly + 3, "cruce = sin conexion", 10.5, "#1e293b",
+           anchor="start", weight="bold", layer="labels")
 
 
 def ficha_card(s: SVG, x: float, y: float, w: float, h: float, title: str):
@@ -1101,18 +1238,30 @@ def verify_netlist():
             )
 
 
-def build() -> SVG:
+def build(paso_max: int | None = None) -> SVG:
+    """Construye el mapa. Con `paso_max` genera el diagrama progresivo de ese paso."""
     register_all_pins()
     verify_netlist()
 
     s = SVG(W, H)
-    s.text(W / 2, 32, "Mapa fisico de protoboard — Decodificador BCD a 7 segmentos (74LS) + ESP32",
-           21, "#0f172a", weight="bold", layer="labels")
-    s.text(W / 2, 52,
-           "Ubicacion orientativa · Las franjas verticales indican continuidad interna de la protoboard · C1..C8 (104) acoplan p14 (+5V) y p7 (GND) de cada chip",
-           11.8, "#475569", layer="labels")
+    s.paso_max = paso_max
+
+    if paso_max is not None:
+        titulo = next(t for n, t, _ in PASOS_MONTAJE if n == paso_max)
+        s.text(W / 2, 30, f"Paso {paso_max} de {len(PASOS_MONTAJE)} — {titulo}",
+               22, "#0f172a", weight="bold", layer="labels")
+        s.text(W / 2, 50,
+               "Lo ya cableado se ve atenuado; el paso actual a color · Secuencia completa en project/assembling-guide.md",
+               11.8, "#475569", layer="labels")
+    else:
+        s.text(W / 2, 32, "Mapa fisico de protoboard — Decodificador BCD a 7 segmentos (74LS) + ESP32",
+               21, "#0f172a", weight="bold", layer="labels")
+        s.text(W / 2, 52,
+               "Ubicacion orientativa · Las franjas verticales indican continuidad interna de la protoboard · C1..C8 (104) acoplan p14 (+5V) y p7 (GND) de cada chip",
+               11.8, "#475569", layer="labels")
 
     draw_top_legend(s)
+    draw_symbol_legend(s)
 
     # Encabezados de bloque sobre toda la zona de trabajo (sin cruces de cables)
     for bx, w_box, title in (
@@ -1126,13 +1275,20 @@ def build() -> SVG:
     draw_breadboard(s, B1X, "PROTOBOARD 1", "")
     draw_breadboard(s, B2X, "PROTOBOARD 2", "")
 
+    # ---- Paso 1: colocar los componentes (siempre a opacidad plena) ------
+    s.paso = 0
+    draw_source_body(s)
+    draw_resistors(s)
     draw_dip_switch(s, B1X, DIP_COL)
     for bx, scol, ref, part, up_nets, lo_nets in CHIPS_SPEC:
         draw_chip(s, bx, scol, ref, part, up_nets, lo_nets)
     draw_display(s, B1X, DISP_COL)
     draw_esp32(s, ESP_X, ESP_Y)
 
+    # ---- Pasos 2..7: cableado -------------------------------------------
     draw_wires(s)
+
+    s.paso = 0
     draw_ficha(s, 1080)
 
     s.text(W / 2, H - 14,

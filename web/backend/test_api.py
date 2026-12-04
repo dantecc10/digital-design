@@ -135,6 +135,15 @@ def main() -> int:
         })
         comprobar("patron no valido se guarda", raro["valido"] is False and raro["digito"] is None)
 
+        # --- Montaje por pasos ---
+        pasos = pedir("/api/pasos")["pasos"]
+        comprobar("7 pasos de montaje", len(pasos) == 7)
+        comprobar("cada paso trae titulo y tareas",
+                  bool(pasos[0]["titulo"]) and len(pasos[0]["tareas"]) > 0)
+        with urllib.request.urlopen(BASE + "/pasos/paso_1.svg", timeout=20) as respuesta:
+            comprobar("paso 1 sirve SVG",
+                      respuesta.status == 200 and "image/svg+xml" in respuesta.headers.get("Content-Type", ""))
+
         print("\nTodas las pruebas de la API pasan")
         return 0
     finally:

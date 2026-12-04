@@ -17,6 +17,7 @@ Se ha estructurado y sintetizado la bibliografía oficial del curso en guías t�
 * 🐧 [**Entorno libre en Linux (openXC7)**](./docs/06_entorno_libre_openxc7_linux.md): Instalar GHDL, Yosys, nextpnr y openFPGALoader con un comando, y trabajar con VHDL en la Nexys 4 DDR sin Vivado ni Windows.
 * 🧩 [**Esquemático del proyecto: decodificador BCD → 7 segmentos (74LS) + ESP32**](./project/esquematico_conexiones.md): Diagrama del circuito, **mapa físico tipo Tinkercad**, netlist pin a pin de los 8 integrados, tabla del display, divisores de voltaje hacia el ESP32 y verificación funcional de los 10 dígitos.
 * 📝 **[Entrega del proyecto para continuar el trabajo](./docs/08_proyecto_decodificador_bcd_7_segmentos.md)**: estado actual, artefactos, resumen lógico, verificación y trabajo pendiente (montaje, firmware del ESP32, revisión de tensiones).
+* 🔧 [**Guía de armado progresiva (7 pasos)**](./project/assembling-guide.md): monta el protoboard paso a paso (componentes → alimentación → BCD → lógica → OR → display → divisores/ESP32) con los diagramas de [`project/pasos/`](./project/pasos/) y la convención de símbolos (nodo vs cruce).
 
 ---
 
