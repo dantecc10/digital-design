@@ -9,6 +9,18 @@ completo (que tiene todos los cables a la vez y abruma).
 - Generador de los pasos: [`generar_pasos.py`](./generar_pasos.py) (`python3 project/generar_pasos.py`)
 - Visor interactivo: pestaña **Montaje por pasos** en el front (`make web`).
 
+### Imágenes de cada paso (rutas relativas)
+
+| Paso | SVG (vectorial) | PNG (rápido) |
+| --- | --- | --- |
+| 1 · Colocar los componentes | [pasos/paso_1.svg](./pasos/paso_1.svg) | [pasos/paso_1.png](./pasos/paso_1.png) |
+| 2 · Alimentación | [pasos/paso_2.svg](./pasos/paso_2.svg) | [pasos/paso_2.png](./pasos/paso_2.png) |
+| 3 · Entradas BCD | [pasos/paso_3.svg](./pasos/paso_3.svg) | [pasos/paso_3.png](./pasos/paso_3.png) |
+| 4 · Lógica intermedia | [pasos/paso_4.svg](./pasos/paso_4.svg) | [pasos/paso_4.png](./pasos/paso_4.png) |
+| 5 · Etapa OR | [pasos/paso_5.svg](./pasos/paso_5.svg) | [pasos/paso_5.png](./pasos/paso_5.png) |
+| 6 · Display | [pasos/paso_6.svg](./pasos/paso_6.svg) | [pasos/paso_6.png](./pasos/paso_6.png) |
+| 7 · Divisores y ESP32 | [pasos/paso_7.svg](./pasos/paso_7.svg) | [pasos/paso_7.png](./pasos/paso_7.png) |
+
 ---
 
 ## Convención de símbolos (importante)
@@ -38,7 +50,9 @@ Coloca todos los componentes **sin conectar cables**. Revisa la orientación.
 - [ ] Resistencias: 330 Ω (×7), 10 kΩ (×4), 1 kΩ (×7) y 2.2 kΩ (×7).
 - [ ] Fuente de 5 V y ESP32 DevKit (la ESP32 va **fuera** de la protoboard).
 
-![Paso 1](pasos/paso_1.svg)
+[![Paso 1](pasos/paso_1.svg)](pasos/paso_1.svg)
+
+[Ver en detalle: SVG](./pasos/paso_1.svg) · [PNG](./pasos/paso_1.png)
 
 ---
 
@@ -52,7 +66,9 @@ rieles, luego inserta/energiza los chips.
 - [ ] **p14** de cada chip a +5 V y **p7** a GND.
 - [ ] Condensador 104 entre p14 y p7 de **cada** chip (lo más cerca posible).
 
-![Paso 2](pasos/paso_2.svg)
+[![Paso 2](pasos/paso_2.svg)](pasos/paso_2.svg)
+
+[Ver en detalle: SVG](./pasos/paso_2.svg) · [PNG](./pasos/paso_2.png)
 
 ---
 
@@ -62,7 +78,9 @@ rieles, luego inserta/energiza los chips.
 - [ ] Pines 5-8 del DIP a una resistencia de 10 kΩ y de ahí a GND (pull-down).
 - [ ] Buses **D, C, B y A** desde el DIP hasta los pines de los chips.
 
-![Paso 3](pasos/paso_3.svg)
+[![Paso 3](pasos/paso_3.svg)](pasos/paso_3.svg)
+
+[Ver en detalle: SVG](./pasos/paso_3.svg) · [PNG](./pasos/paso_3.png)
 
 ---
 
@@ -73,7 +91,9 @@ rieles, luego inserta/energiza los chips.
 - [ ] XOR/XNOR `X1`, `X2` y `X3`.
 - [ ] Productos `P1`…`P7` (U2 y U3).
 
-![Paso 4](pasos/paso_4.svg)
+[![Paso 4](pasos/paso_4.svg)](pasos/paso_4.svg)
+
+[Ver en detalle: SVG](./pasos/paso_4.svg) · [PNG](./pasos/paso_4.png)
 
 ---
 
@@ -83,7 +103,9 @@ rieles, luego inserta/energiza los chips.
 - [ ] Puente `t5` (U6) y el de `SEG_E` (U5).
 - [ ] Puentes entre chips `t2` (U4→U5), `t3` y `t4` (U5→U6).
 
-![Paso 5](pasos/paso_5.svg)
+[![Paso 5](pasos/paso_5.svg)](pasos/paso_5.svg)
+
+[Ver en detalle: SVG](./pasos/paso_5.svg) · [PNG](./pasos/paso_5.png)
 
 ---
 
@@ -109,7 +131,9 @@ diagrama unen el cuerpo con cada agujero.
 | común | 3 y 8 | GND (directo, sin resistencia) |
 | DP | 5 | libre |
 
-![Paso 6](pasos/paso_6.svg)
+[![Paso 6](pasos/paso_6.svg)](pasos/paso_6.svg)
+
+[Ver en detalle: SVG](./pasos/paso_6.svg) · [PNG](./pasos/paso_6.png)
 
 ---
 
@@ -137,7 +161,9 @@ Cada segmento se atenúa de 5 V a 3.3 V antes de entrar al ESP32:
 - [ ] Nodo de 3.3 V a los GPIOs de la tabla.
 - [ ] **GND del riel azul a un GND del ESP32** (tierra común obligatoria).
 
-![Paso 7](pasos/paso_7.svg)
+[![Paso 7](pasos/paso_7.svg)](pasos/paso_7.svg)
+
+[Ver en detalle: SVG](./pasos/paso_7.svg) · [PNG](./pasos/paso_7.png)
 
 > **Opcional:** para leer también el DIP, añade 4 divisores iguales y
 > conecta D→26, C→27, B→14, A→13.
