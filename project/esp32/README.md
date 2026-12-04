@@ -31,19 +31,43 @@ circuito 74LS ── divisores 1 kΩ/2.2 kΩ ── GPIO ESP32 ── WiFi ─�
 2. En el IDE de Arduino (o con `arduino-cli`), selecciona la placa
    **ESP32 DevModule** y sube `esp32_decodificador.ino`.
 
-3. Levanta el backend de forma que la ESP32 pueda reaching desde la red local
-   (el backend debe escuchar en `0.0.0.0`, no en `127.0.0.1`, para que la
-   ESP32 pueda llegar a él desde la red local):
+3. **Endpoint de destino (producción).** El sketch hace:
 
-   ```bash
-   ESP_TOKEN=cambia-esto python3 web/backend/server.py --host 0.0.0.0 --port 8000
+   ```
+   POST https://digital-design.castelancarpinteyro.com/api/esp/lectura
    ```
 
-   El `ESP_TOKEN` del backend y el `ESP_TOKEN` de `secrets.h` deben coincidir.
-   Si el backend arranca sin `ESP_TOKEN`, la cabecera `X-ESP-Token` se omite.
+   `SERVIDOR_URL` ya viene con ese dominio en `secrets.h.example` y la ruta
+   `/api/esp/lectura` está definida como `ENDPOINT_LECTURA` en el `.ino`.
+   **No pongas `:1900`**: el backend escucha en `127.0.0.1:1900` detrás de nginx
+   y ese puerto no está abierto al exterior. El dominio público es la única
+   forma de llegar.
 
-4. Abre el monitor serie (115200) para ver los envíos. El LED integrado (GPIO 2)
-   parpadea en cada lectura aceptada.
+   `ESP_TOKEN` queda vacío porque el backend desplegado arranca sin ese token.
+   Si levantas un backend propio con token, pon el mismo valor en `secrets.h`.
+
+   Para probar en local, con el backend en tu PC y la placa en la misma red:
+
+   ```bash
+   python3 web/backend/server.py --host 0.0.0.0 --port 8000
+   ```
+
+   y cambia `SERVIDOR_URL` por `http://IP_DE_TU_PC:8000`.
+
+4. Abre el monitor serie (115200): al arrancar imprime la URL completa del
+   endpoint y si lleva token. En cada envío muestra el dígito; si falla,
+   imprime el código HTTP devuelto. El LED integrado (GPIO 2) parpadea en cada
+   lectura aceptada.
+
+### Solución rápida de problemas
+
+| Síntoma en el monitor serie | Causa probable |
+| --- | --- |
+| `HTTP 401` | El backend exige token y `ESP_TOKEN` no coincide |
+| `HTTP 404` | URL mal escrita o nginx no reenvía `/api/` al puerto 1900 |
+| `HTTP 000` / `Fallo al enviar` | Sin WiFi, dominio incorrecto o fallo TLS sobre HTTPS |
+| `No hay WiFi; se reintentara.` | SSID/contraseña erróneos o red fuera de alcance |
+| `WiFi OK` pero no llegan lecturas | Revisa que el dominio resuelva y que `/api/esp/lectura` responda 200 desde un navegador |
 
 ## Formato de envío
 

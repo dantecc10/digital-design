@@ -38,6 +38,8 @@ DIP switch (BCD) → inversores/XOR → productos AND → sumas OR
 | Piezas gráficas y atribución de licencia | ✅ | [`project/svgs/README.md`](../project/svgs/README.md) |
 | Verificación funcional de los 10 dígitos | ✅ 0 errores | [`project/verificar_decodificador.py`](../project/verificar_decodificador.py) |
 | Generadores reproducibles integrados en `make` | ✅ | `make esquema`, `make esquema-protoboard` |
+| API desplegada en el servidor (systemd, puerto 1900) | ✅ | `digital-design-api.service` en `/opt/digital-design` |
+| Endpoint ESP32 documentado explícitamente | ✅ | [`project/esp32/README.md`](../project/esp32/README.md) y `secrets.h.example` |
 | Firmware ESP32 (Arduino) que lee el circuito y envía por WiFi | ✅ | [`project/esp32/`](../project/esp32/README.md) |
 | API del backend que recibe y guarda las lecturas | ✅ | [`web/backend/server.py`](../web/backend/server.py) |
 | Front que muestra el estado y el historial | ✅ | pestaña **Proyecto ESP32** en [`web/`](../web/README.md) |
@@ -184,6 +186,14 @@ que lee los 7 segmentos (GPIO 36, 39, 34, 35, 32, 33, 25) y el DIP (26, 27, 14,
 arrancar, cuando cambia el dígito y un latido cada 30 s. Configúralo copiando
 `secrets.h.example` a `secrets.h` (SSID, password, URL del backend y token).
 
+**Endpoint de producción (explícito):** el sketch hace POST a
+`https://digital-design.castelancarpinteyro.com/api/esp/lectura`. `SERVIDOR_URL`
+ya trae ese dominio y la ruta `/api/esp/lectura` es la constante
+`ENDPOINT_LECTURA` del `.ino`. **No usar `:1900`**: el backend está en
+`127.0.0.1:1900` detrás de nginx y ese puerto no es público. El monitor serie
+imprime la URL al arrancar y el código HTTP si falla; la tabla de síntomas está
+en [`project/esp32/README.md`](../project/esp32/README.md).
+
 **Backend** ([`web/backend/server.py`](../web/backend/server.py)):
 
 | Método | Ruta | Descripción |
@@ -219,8 +229,10 @@ un simulador de DIP para probar sin hardware.
    3.3 V del ESP32. La salida típica de un 74LS es ~3.5 V (el nodo queda ≈2.4 V),
    pero **medir con multímetro**; si hace falta, subir la resistencia inferior a
    2.4 kΩ o añadir un limitador/Zener de 3.3 V.
-4. **Configurar `secrets.h`** con el SSID, la password, la IP del backend y el
-   token (ver [`project/esp32/`](../project/esp32/README.md)) y subir el firmware.
+4. **Configurar `secrets.h`** con el SSID y la password; `SERVIDOR_URL` ya apunta
+   al endpoint de producción y `ESP_TOKEN` va vacío (ver
+   [`project/esp32/`](../project/esp32/README.md)). Subir el firmware y comprobar
+   en el monitor serie que imprima la URL y un `HTTP 200`.
 5. **(Opcional) añadir un modelo VHDL + testbench** del decodificador dentro de
    `practicas/`, para comparar la implementación TTL con la sintetizable en la
    Nexys 4 DDR. Plantillas y flujo en

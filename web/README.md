@@ -87,6 +87,24 @@ make web-test
 | GET | `/pasos/paso_N.svg` / `.png` | diagramas progresivos de montaje |
 | GET | `/proyecto/<archivo>` | artefactos de `project/` (mapa, guía, esquemático) |
 
+### Referencia a la API (configuración)
+
+Hay **un único punto por lado** para decidir a qué API se apunta:
+
+| Lado | Dónde se configura | Valor por defecto |
+| --- | --- | --- |
+| Frontend compilado | `VITE_API_BASE` en `web/.env` (lee `src/config.js`) | vacío → rutas relativas `/api/...` |
+| Desarrollo (Vite) | `API_BACKEND` en `web/.env` (lee `vite.config.js`) | `http://localhost:8000` |
+| ESP32 | `SERVIDOR_URL` en `project/esp32/secrets.h` | `https://digital-design.castelancarpinteyro.com` |
+
+Copia `web/.env.example` como `web/.env` si necesitas cambiarlos. `VITE_API_BASE`
+se lee **en tiempo de compilación**: tras editarlo hay que ejecutar `npm run build`.
+
+En producción con nginx basta con dejar `VITE_API_BASE` vacío: el frontend se
+sirve en el mismo dominio que la API y `location ^~ /api/` reenvía a
+`127.0.0.1:1900`. El firmware ESP32 usa el dominio público **sin puerto** porque
+1900 es interno.
+
 Las lecturas de la ESP32 se guardan en `project/esp32/datos.jsonl` (o en la
 ruta indicada con `--datos` / `ESP_DATOS`). Para que la ESP32 pueda llegar al
 backend desde la red local, arráncalo con `--host 0.0.0.0`.

@@ -12,10 +12,16 @@
  *
  * Requisitos en el IDE Arduino:
  *   - Board "ESP32 Dev Module" (o la placa que uses).
- *   - Copia secrets.h.example a secrets.h y rellena SSID, password y servidor.
+ *   - Copia secrets.h.example a secrets.h y rellena SSID, password y SERVIDOR_URL.
  *
- * El backend debe escuchar en la red local:
+ * ENDPOINT DESTINO (explicito):
+ *   POST https://digital-design.castelancarpinteyro.com/api/esp/lectura
+ *   SERVIDOR_URL se define en secrets.h; el puerto 1900 del backend es INTERNO
+ *   (detras de nginx), por eso el dominio publico va sin puerto.
+ *
+ * En local, con el backend en tu PC:
  *   python3 web/backend/server.py --host 0.0.0.0 --port 8000
+ *   SERVIDOR_URL = "http://IP_DE_TU_PC:8000"
  */
 
 #include <WiFi.h>
@@ -26,6 +32,9 @@
 const int PIN_SEG[7] = {36, 39, 34, 35, 32, 33, 25};  // A, B, C, D, E, F, G
 const int PIN_DIP[4] = {26, 27, 14, 13};              // D, C, B, A
 const int LED_ESTADO = 2;                             // LED integrado (ESP32 DevKit)
+
+// Ruta del endpoint.SERVIDOR_URL + ENDPOINT_LECTURA = URL completa destino.
+const char *ENDPOINT_LECTURA = "/api/esp/lectura";
 
 // ------------------------------------------------------- tabla de verdad ----
 // Segmentos A..G con 1 = segmento encendido (display de catodo comun).
@@ -102,7 +111,7 @@ String jsonLectura() {
 bool enviar() {
   if (WiFi.status() != WL_CONNECTED) return false;
   HTTPClient http;
-  http.begin(String(SERVIDOR_URL) + "/api/esp/lectura");
+  http.begin(String(SERVIDOR_URL) + ENDPOINT_LECTURA);
   http.addHeader("Content-Type", "application/json");
   if (strlen(ESP_TOKEN) > 0) http.addHeader("X-ESP-Token", ESP_TOKEN);
   int codigo = http.POST(jsonLectura());
@@ -112,6 +121,10 @@ bool enviar() {
     digitalWrite(LED_ESTADO, LOW);
   }
   http.end();
+  if (codigo != 200) {
+    Serial.print("HTTP "); Serial.print(codigo);
+    Serial.print(" al enviar a "); Serial.println(String(SERVIDOR_URL) + ENDPOINT_LECTURA);
+  }
   return codigo == 200;
 }
 
@@ -137,6 +150,10 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println("\nESP32 - decodificador BCD a 7 segmentos");
+  Serial.print("Endpoint: ");
+  Serial.println(String(SERVIDOR_URL) + ENDPOINT_LECTURA);
+  if (strlen(ESP_TOKEN) > 0) Serial.println("X-ESP-Token: configurado");
+  else Serial.println("X-ESP-Token: sin configurar (backend sin ESP_TOKEN)");
 
   for (int i = 0; i < 7; i++) pinMode(PIN_SEG[i], INPUT);
   for (int i = 0; i < 4; i++) pinMode(PIN_DIP[i], INPUT);
