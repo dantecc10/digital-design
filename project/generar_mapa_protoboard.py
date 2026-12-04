@@ -957,6 +957,8 @@ def draw_wires(s: SVG):
         c = color_of(net)
         by = seg_bus_y0 + i * 28
 
+        # ---- Paso 6: derivacion al display (con R 330 en serie) ----------
+        s.paso = 6
         # (a) Fuente desde U4..U7
         src = seg_sources[net]
         sx = draw_bus_tap_to_pin(s, by, *src[:2], net, *src[2:])
