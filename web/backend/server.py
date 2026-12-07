@@ -219,7 +219,7 @@ def notificar_si_corresponde(lectura: dict) -> None:
     digito = lectura.get("digito")
     if digito not in CORREO_DESTINATARIOS:
         return
-    ahora = time.monotonic()
+    ahora = time.time()   # epoch real: sirve para el cooldown y para mostrarlo
     with _correo_lock:
         anterior = _ultimo_correo.get(digito, 0.0)
         if ahora - anterior < CORREO_COOLDOWN_S:
