@@ -170,6 +170,9 @@ _ultimo_correo: dict[int, float] = {}
 
 def correo_config() -> dict:
     """Estado de la configuracion de correo (sin revelar la password)."""
+    with _correo_lock:
+        ultimos = {str(d): datetime.fromtimestamp(t).astimezone().isoformat(timespec="seconds")
+                   for d, t in _ultimo_correo.items()}
     return {
         "habilitado": bool(SMTP_HOST),
         "smtp_host": SMTP_HOST or None,
@@ -177,6 +180,7 @@ def correo_config() -> dict:
         "remitente": SMTP_FROM_EMAIL,
         "destinatarios": CORREO_DESTINATARIOS,
         "cooldown_s": CORREO_COOLDOWN_S,
+        "ultimos_intentos": ultimos,
     }
 
 
@@ -205,9 +209,9 @@ def enviar_correo(digito: int, lectura: dict) -> None:
             if SMTP_USER:
                 smtp.login(SMTP_USER, SMTP_PASSWORD)
             smtp.send_message(mensaje)
-        print(f"[correo] aviso del digito {digito} enviado a {destino}")
+        print(f"[correo] aviso del digito {digito} enviado a {destino}", flush=True)
     except Exception as exc:  # noqa: BLE001 - un fallo de SMTP no tumba la API
-        print(f"[correo] ERROR al enviar a {destino}: {exc}")
+        print(f"[correo] ERROR al enviar a {destino}: {exc}", flush=True)
 
 
 def notificar_si_corresponde(lectura: dict) -> None:
@@ -627,7 +631,7 @@ def main() -> None:
     print(f"Lecturas ESP32: {ALMACEN.ruta} (token {'configurado' if ESP_TOKEN else 'sin configurar'})")
     print(f"Correo:     {'habilitado' if SMTP_HOST else 'desactivado'} "
           f"(5 -> {CORREO_DESTINATARIOS[5]}, 6 -> {CORREO_DESTINATARIOS[6]}, "
-          f"cooldown {CORREO_COOLDOWN_S}s)")
+          f"cooldown {CORREO_COOLDOWN_S}s)", flush=True)
     if args.host in ("0.0.0.0", "::"):
         print("ATENCION: escuchando en toda la red. Define ESP_TOKEN para proteger /api/esp/lectura.")
     try:
