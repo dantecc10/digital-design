@@ -204,6 +204,14 @@ en [`project/esp32/README.md`](../project/esp32/README.md).
 | POST | `/api/esp/limpiar` | vacía el historial |
 | GET | `/api/esp/config` | tabla de verdad y configuración |
 
+**Avisos por correo:** al recibir el dígito **5** se envía un correo a
+`isracuahutle5@gmail.com` y con el **6** a `dantecc10@gmail.com` (tanto para
+lecturas reales como para las del simulador de DIP y el sketch de prueba).
+Credenciales SMTP en el servidor, en `/opt/digital-design/web/.env.smtp`
+(plantilla en [`web/.env.smtp.example`](../web/.env.smtp.example)); no se
+versionan. Enfriamiento de 300 s por dígito (`CORREO_COOLDOWN_S=0` para avisar
+siempre). Estado consultable en `GET /api/correo/config`.
+
 Las lecturas se guardan en `project/esp32/datos.jsonl`. Para que la ESP32 llegue
 al backend desde la red local:
 

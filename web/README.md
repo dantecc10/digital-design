@@ -105,6 +105,22 @@ sirve en el mismo dominio que la API y `location ^~ /api/` reenvía a
 `127.0.0.1:1900`. El firmware ESP32 usa el dominio público **sin puerto** porque
 1900 es interno.
 
+### Avisos por correo (dígitos 5 y 6)
+
+Cuando llega una lectura con dígito **5** se envía un correo a
+`isracuahutle5@gmail.com`; con el dígito **6**, a `dantecc10@gmail.com`.
+Aplica a lecturas reales, al simulador de DIP del front y al sketch de prueba.
+
+Las credenciales SMTP se leen del entorno (en el servidor, desde
+`/opt/digital-design/web/.env.smtp`, permisos `600`, **no versionado**).
+Plantilla: [`web/.env.smtp.example`](./.env.smtp.example). Para no inundar la
+bandeja, hay un enfriamiento de `CORREO_COOLDOWN_S` segundos por dígito
+(300 por defecto; pon `0` para avisar en cada lectura). El envío va en un hilo
+aparte y un fallo SMTP no afecta a la API.
+
+Estado de la configuración (sin revelar la contraseña):
+`GET /api/correo/config`.
+
 Las lecturas de la ESP32 se guardan en `project/esp32/datos.jsonl` (o en la
 ruta indicada con `--datos` / `ESP_DATOS`). Para que la ESP32 pueda llegar al
 backend desde la red local, arráncalo con `--host 0.0.0.0`.

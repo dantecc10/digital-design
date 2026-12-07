@@ -44,6 +44,7 @@ result-*
 .DS_Store
 *.swp
 .env
+.env.smtp
 *.class
 *.exe
 *.res

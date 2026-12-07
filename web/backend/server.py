@@ -21,12 +21,15 @@ import importlib.util
 import json
 import os
 import re
+import smtplib
 import subprocess
 import sys
 import threading
 import time
 from collections import deque
 from datetime import datetime, timezone
+from email.message import EmailMessage
+from email.utils import formataddr
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -137,6 +140,89 @@ class AlmacenLecturas:
 RUTA_DATOS = Path(os.environ["ESP_DATOS"]) if os.environ.get("ESP_DATOS") else REPO_ROOT / "project" / "esp32" / "datos.jsonl"
 ALMACEN = AlmacenLecturas(RUTA_DATOS)
 ESP_TOKEN = os.environ.get("ESP_TOKEN", "")
+
+# ---------------------------------------------------------------------------
+# Notificaciones por correo: digito 5 y digito 6
+# ---------------------------------------------------------------------------
+# Las credenciales SMTP se leen del entorno (en el servidor, de un archivo
+# .env.smtp con permisos 600 que NO se versiona). Si SMTP_HOST esta vacio,
+# el aviso se omite silenciosamente y la API sigue funcionando igual.
+CORREO_DESTINATARIOS = {
+    5: os.environ.get("CORREO_DIGITO_5", "isracuahutle5@gmail.com"),
+    6: os.environ.get("CORREO_DIGITO_6", "dantecc10@gmail.com"),
+}
+try:
+    CORREO_COOLDOWN_S = max(0, int(os.environ.get("CORREO_COOLDOWN_S", "300")))
+except ValueError:
+    CORREO_COOLDOWN_S = 300
+SMTP_HOST = os.environ.get("SMTP_HOST", "")
+try:
+    SMTP_PORT = int(os.environ.get("SMTP_PORT", "587") or 587)
+except ValueError:
+    SMTP_PORT = 587
+SMTP_USER = os.environ.get("SMTP_USER", "")
+SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
+SMTP_FROM_EMAIL = os.environ.get("SMTP_FROM_EMAIL", SMTP_USER or "noreply@localhost")
+SMTP_FROM_NAME = os.environ.get("SMTP_FROM_NAME", "Diseno Digital")
+_correo_lock = threading.Lock()
+_ultimo_correo: dict[int, float] = {}
+
+
+def correo_config() -> dict:
+    """Estado de la configuracion de correo (sin revelar la password)."""
+    return {
+        "habilitado": bool(SMTP_HOST),
+        "smtp_host": SMTP_HOST or None,
+        "smtp_puerto": SMTP_PORT,
+        "remitente": SMTP_FROM_EMAIL,
+        "destinatarios": CORREO_DESTINATARIOS,
+        "cooldown_s": CORREO_COOLDOWN_S,
+    }
+
+
+def enviar_correo(digito: int, lectura: dict) -> None:
+    """Envia el aviso. Se llama en un hilo aparte para no frenar la API."""
+    destino = CORREO_DESTINATARIOS.get(digito)
+    if not destino or not SMTP_HOST:
+        return
+    mensaje = EmailMessage()
+    mensaje["Subject"] = f"Decodificador 7 segmentos - digitos {digito}"
+    mensaje["From"] = formataddr((SMTP_FROM_NAME, SMTP_FROM_EMAIL))
+    mensaje["To"] = destino
+    mensaje.set_content(
+        f"Se ha recibido la lectura con el digito {digito}.\n\n"
+        f"Dispositivo: {lectura.get('dispositivo', 'desconocido')}\n"
+        f"Fecha: {lectura.get('timestamp', _ahora())}\n"
+        f"Segmentos: {lectura.get('segmentos', {})}\n"
+        f"DIP: {lectura.get('dip', {})}\n"
+        f"Valido: {lectura.get('valido')}\n"
+        f"RSSI: {lectura.get('rssi')}\n\n"
+        f"Origen: {lectura.get('dispositivo')} -> {CORREO_DESTINATARIOS[digito]}\n"
+    )
+    try:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as smtp:
+            smtp.starttls()
+            if SMTP_USER:
+                smtp.login(SMTP_USER, SMTP_PASSWORD)
+            smtp.send_message(mensaje)
+        print(f"[correo] aviso del digito {digito} enviado a {destino}")
+    except Exception as exc:  # noqa: BLE001 - un fallo de SMTP no tumba la API
+        print(f"[correo] ERROR al enviar a {destino}: {exc}")
+
+
+def notificar_si_corresponde(lectura: dict) -> None:
+    """Avisa solo en 5/6, como maximo una vez por cooldown y digito."""
+    digito = lectura.get("digito")
+    if digito not in CORREO_DESTINATARIOS:
+        return
+    ahora = time.monotonic()
+    with _correo_lock:
+        anterior = _ultimo_correo.get(digito, 0.0)
+        if ahora - anterior < CORREO_COOLDOWN_S:
+            return
+        _ultimo_correo[digito] = ahora
+    threading.Thread(target=enviar_correo, args=(digito, lectura),
+                     daemon=True).start()
 
 # Diagramas progresivos de montaje (project/pasos/)
 PASOS_DIR = REPO_ROOT / "project" / "pasos"
@@ -429,6 +515,9 @@ class Manejador(BaseHTTPRequestHandler):
                 "max_historial": ALMACEN.max,
             })
             return
+        if ruta == "/api/correo/config":
+            self._json(correo_config())
+            return
         if ruta == "/api/pasos":
             pasos = [
                 {"numero": n, "titulo": t, "tareas": list(tareas),
@@ -495,6 +584,7 @@ class Manejador(BaseHTTPRequestHandler):
                 self._json({"error": error}, 400)
                 return
             guardada = ALMACEN.registrar(lectura)
+            notificar_si_corresponde(guardada)
             print(f"[esp] lectura #{guardada['indice']}: digito={guardada['digito']} "
                   f"segmentos={guardada['segmentos']} rssi={guardada['rssi']}")
             self._json({"ok": True, **guardada})
@@ -535,6 +625,9 @@ def main() -> None:
     print(f"Repositorio: {REPO_ROOT}")
     print(f"Frontend:    {DIST_DIR}")
     print(f"Lecturas ESP32: {ALMACEN.ruta} (token {'configurado' if ESP_TOKEN else 'sin configurar'})")
+    print(f"Correo:     {'habilitado' if SMTP_HOST else 'desactivado'} "
+          f"(5 -> {CORREO_DESTINATARIOS[5]}, 6 -> {CORREO_DESTINATARIOS[6]}, "
+          f"cooldown {CORREO_COOLDOWN_S}s)")
     if args.host in ("0.0.0.0", "::"):
         print("ATENCION: escuchando en toda la red. Define ESP_TOKEN para proteger /api/esp/lectura.")
     try:
